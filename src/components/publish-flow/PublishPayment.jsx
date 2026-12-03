@@ -82,6 +82,12 @@ const PublishPayment = () => {
 
                 if (termsResult.success) setTerms(termsResult.data);
 
+                // Demo tenant? Decided by the server (set by a super admin): no Cashfree, publish via UPI
+                if (flowResult.success && flowResult.data && flowResult.data.isDemoTenant === true) {
+                    setIsTestTenant(true);
+                    setPaymentMethod('upi');
+                }
+
                 if (!flowResult.success || !flowResult.data.domainConfig) {
                     navigate(`/store-builder/publish/domain?storeId=${storeId}`);
                     return;
