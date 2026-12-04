@@ -30,7 +30,7 @@ const PrivacySection = () => (
     <S>We use reasonable technical and organisational safeguards, including JWT-based authentication, HTTPS/SSL via Nginx, PostgreSQL access controls, PM2 process isolation, and AWS infrastructure security. No online service can guarantee absolute security. Incident handling and notifications will be performed as required by applicable law.</S>
     <H>9. Rights and Privacy Contact</H>
     <S>Requests relating to AapnaEstore account data may be sent to aapnaestore@gmail.com. Requests relating to a tenant's customers should be directed to the relevant tenant, whose contact details appear on the storefront.</S>
-    <S>Privacy contact: NIKHIL MATHUR, Karta, aapnaestore@gmail.com, +91 9818410640, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034.</S>
+    <S>Privacy contact: aapnaestore@gmail.com, +91 9818410640, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034.</S>
     <H>10. Children and Changes</H>
     <S>AapnaEstore is intended for persons aged 18 years or older with legal capacity to use the service. We do not knowingly collect personal data from minors. We may update this Policy and will communicate material changes via email to registered tenant accounts and/or by prominently displaying a notice on the platform.</S>
   </div>
