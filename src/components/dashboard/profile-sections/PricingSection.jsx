@@ -164,7 +164,7 @@ const PricingSection = () => {
         <p>• All prices are inclusive of GST</p>
         <p>• Subscriptions are non-refundable as per our Refund Policy</p>
         <p>• Prices are subject to change. Existing subscriptions are not affected by price changes</p>
-        <p>• For billing queries contact: nikhil.mathur1215@gmail.com</p>
+        <p>• For billing queries contact: aapnaestore@gmail.com</p>
       </div>
     </div>
   );
