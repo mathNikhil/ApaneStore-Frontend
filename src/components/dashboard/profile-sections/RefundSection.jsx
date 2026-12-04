@@ -13,7 +13,7 @@ const RefundSection = () => (
     <H>3. Subscription Payments</H>
     <S>Subscriptions are paid in advance for the period selected at checkout. Subscriptions do not automatically renew without the tenant's explicit action. Expiry of a subscription may result in the store being unpublished or restriction of paid features, subject to applicable law and the Terms & Conditions.</S>
     <H>4. Taxes and Invoices</H>
-    <S>NIKHIL MATHUR HUF is not currently GST registered. Prices displayed are inclusive of all applicable charges. Invoices or payment receipts will be provided as required by applicable law.</S>
+    <S>Aapnaestore is not currently GST registered. Prices displayed are inclusive of all applicable charges. Invoices or payment receipts will be provided as required by applicable law.</S>
     <H>5. Refund Eligibility</H>
     <S>A refund may be approved in the following circumstances:</S>
     <UL items={["Duplicate payment caused by a technical or payment-processing error.", "Verified unauthorised subscription payment, subject to investigation and payment-provider rules.", "Verified material technical failure directly attributable to AapnaEstore that materially prevented access to the paid service for a continuous period exceeding 48 hours, and where AapnaEstore was unable to restore access.", "Failure to activate a paid plan where the failure is attributable to AapnaEstore.", "Any refund required by applicable law."]} />
