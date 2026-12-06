@@ -91,6 +91,13 @@ const Step2_ProductConfig = () => {
   
   // ✅ Track upload status per product/variation
   const [uploadingStates, setUploadingStates] = useState({});
+  // Save only after the new categories have reached the context, otherwise saveStore
+  // sends the OLD list (this is why deleted items kept coming back).
+  const [saveRequested, setSaveRequested] = useState(false);
+  const [selCats, setSelCats] = useState(() => new Set());
+  const [selProds, setSelProds] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const toggleSel = (setter, id) => setter(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const [errorStates, setErrorStates] = useState({});
 
   // Load from context on mount
@@ -491,7 +498,26 @@ const Step2_ProductConfig = () => {
     });
   }, [categories, bannerImage, bannerImages, bannerTagline, bannerSubtitle, bannerCta, bannerHeight, bannerBgColor, showCta, showText, textAlignment, textColor, textShadow, enableImageZoom, categoryImageShape, categoryImageSize, autoSlideProductImages, addToCartLabel]);
 
-  const generateId = () => Math.floor(Date.now() + Math.random() * 1000);
+  const lastIdRef = React.useRef(0);
+  const generateId = () => {
+    if (lastIdRef.current === 0) {
+      // start above every id already in this store, so new ids can never repeat old ones
+      let max = 0;
+      (categories || []).forEach((c) => {
+        max = Math.max(max, Number(c.id) || 0);
+        (c.products || []).forEach((pr) => {
+          max = Math.max(max, Number(pr.id) || 0);
+          (pr.variations || []).forEach((v) => {
+            max = Math.max(max, Number(v.id) || 0);
+            (v.sizes || []).forEach((sz) => { max = Math.max(max, Number(sz.id) || 0); });
+          });
+        });
+      });
+      lastIdRef.current = max;
+    }
+    lastIdRef.current = Math.max(Date.now(), lastIdRef.current + 1);
+    return lastIdRef.current;
+  };
   const pendingInventoryUpdates = React.useRef([]);
 
   // CSV Upload — parse and merge into existing categories
@@ -582,6 +608,8 @@ Continue?`;
 
       // Build inventorySnapshot OUTSIDE setCategories to avoid React async issues
       const inventorySnapshot = [];
+      const importStamp = Date.now();
+      const stockOf = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       const updatedCategories = (() => {
         const updated = JSON.parse(JSON.stringify(categories)); // deep clone current categories
 
@@ -624,14 +652,24 @@ Continue?`;
             const sizeExists = vari.sizes.find(s => s.size === size && s.unit === unit);
             if (!sizeExists) {
               const sizeId = csvSizeId || generateId();
-              vari.sizes.push({ id: sizeId, size, unit, price });
-              if (inStock !== '') inventorySnapshot.push({ sizeId, inStock: parseInt(inStock) || 0, productName: prodName, variationName: varName, size, unit });
+              const newSize = { id: sizeId, size, unit, price };
+              if (inStock !== '') { newSize.inStock = stockOf(inStock); newSize.stockSetAt = importStamp; inventorySnapshot.push(newSize); }
+              vari.sizes.push(newSize);
             } else if (inStock !== '') {
-              const sizeId = csvSizeId || sizeExists.id;
-              inventorySnapshot.push({ sizeId, inStock: parseInt(inStock) || 0, productName: prodName, variationName: varName, size, unit });
+              sizeExists.inStock = stockOf(inStock);
+              sizeExists.stockSetAt = importStamp;
+              inventorySnapshot.push(sizeExists);
             }
             const existingSize = vari.sizes.find(s => s.size === size && s.unit === unit);
             if (existingSize && price) existingSize.price = price;
+          } else if (inStock !== '') {
+            // Row without a size: keep one default size so the stock has somewhere to live
+            let def = vari.sizes.find(s => !s.size);
+            if (!def) { def = { id: generateId(), size: '', unit: '', price }; vari.sizes.push(def); }
+            def.inStock = stockOf(inStock);
+            def.stockSetAt = importStamp;
+            if (price) def.price = price;
+            inventorySnapshot.push(def);
           }
         }
         return updated;
@@ -642,24 +680,9 @@ Continue?`;
       pendingInventoryUpdates.current = inventorySnapshot;
 
 
-      // Sync inventory after save
-      if (inventorySnapshot.length > 0 && currentStoreId) {
-        const token = localStorage.getItem('token');
-        const storeId = currentStoreId;
-        const doSync = async () => {
-          try {
-            const resp = await fetch(`https://api.aapnaestore.com/api/store/${storeId}/inventory/sync-csv`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-              body: JSON.stringify({ updates: inventorySnapshot })
-            });
-            const data = await resp.json();
-          } catch(err) {
-            console.error('Inventory sync failed:', err);
-          }
-        };
-        setTimeout(doSync, 3000); // wait for saveStore to complete
-      }
+      // Stock now travels inside the store config (size.inStock). One save pushes it
+      // to the inventory table on the server - no timer, no name matching.
+      if (inventorySnapshot.length > 0 && currentStoreId) setSaveRequested(true);
 
       alert('Products imported successfully!');
     };
@@ -731,9 +754,50 @@ Continue?`;
     }
   };
 
+  useEffect(() => {
+    if (!saveRequested) return;
+    if (productData.categories !== categories) return; // context not caught up yet
+    setSaveRequested(false);
+    if (saveStore) saveStore().catch(err => console.error('Save failed:', err));
+  }, [saveRequested, productData.categories, categories]);
+
+  // One state update, one save, one backend call for any number of deletions.
+  const removeMany = async (catIds, prodIds) => {
+    const catSet = new Set(catIds), prodSet = new Set(prodIds);
+    const allProdIds = [];
+    categories.forEach(c => (c.products || []).forEach(p => { if (catSet.has(c.id) || prodSet.has(p.id)) allProdIds.push(p.id); }));
+    setCategories(categories
+      .filter(c => !catSet.has(c.id))
+      .map(c => ({ ...c, products: (c.products || []).filter(p => !prodSet.has(p.id)) })));
+    setSelCats(new Set()); setSelProds(new Set());
+    setSaveRequested(true);
+    const token = localStorage.getItem('token');
+    if (currentStoreId && token && allProdIds.length) {
+      try {
+        const r = await fetch(`https://api.aapnaestore.com/api/store/${currentStoreId}/inventory/delete-products`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({ productIds: allProdIds })
+        });
+        if (!r.ok) console.error('Bulk delete from inventory failed:', r.status);
+      } catch (err) { console.error('Bulk delete from inventory failed:', err); }
+    }
+  };
+
+  const deleteSelected = async () => {
+    const nCat = selCats.size, nProd = selProds.size;
+    if (!nCat && !nProd) return;
+    const parts = [];
+    if (nCat) parts.push(`${nCat} categor${nCat === 1 ? 'y (with all its products)' : 'ies (with all their products)'}`);
+    if (nProd) parts.push(`${nProd} product${nProd === 1 ? '' : 's'}`);
+    if (!window.confirm(`Delete ${parts.join(' and ')}? This also removes them from your inventory and cannot be undone.`)) return;
+    setBulkBusy(true);
+    try { await removeMany([...selCats], [...selProds]); } finally { setBulkBusy(false); }
+  };
+
   const deleteCategory = (categoryId) => {
-    if (window.confirm('Are you sure you want to delete this category?')) {
-      setCategories(categories.filter(cat => cat.id !== categoryId));
+    if (window.confirm('Delete this category and all its products? This also removes them from your inventory.')) {
+      removeMany([categoryId], []);
     }
   };
 
@@ -764,26 +828,7 @@ Continue?`;
 
   const deleteProduct = (categoryId, productId) => {
     if (window.confirm('Delete this product? It will be permanently removed from your store and inventory.')) {
-      const cat = categories.find(c => c.id === categoryId);
-      const prod = cat?.products?.find(p => p.id === productId);
-      setCategories(categories.map(c => {
-        if (c.id === categoryId) {
-          return { ...c, products: c.products.filter(p => p.id !== productId) };
-        }
-        return c;
-      }));
-      // Save store and delete from inventory
-      setTimeout(() => {
-        if (saveStore) saveStore().catch(err => console.error('Save after delete failed:', err));
-      }, 500);
-      const token = localStorage.getItem('token');
-      if (currentStoreId && token && prod) {
-        fetch(`https://api.aapnaestore.com/api/store/${currentStoreId}/inventory/delete-product`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ productId: prod.id })
-        }).catch(err => console.error('Delete from inventory failed:', err));
-      }
+      removeMany([], [productId]);
     }
   };
 
@@ -1743,6 +1788,19 @@ Continue?`;
           </div>
         )}
 
+        {(selCats.size + selProds.size) > 0 && (
+          <div className="sticky top-2 z-20 flex justify-center my-3">
+            <button
+              onClick={deleteSelected}
+              disabled={bulkBusy}
+              className="flex items-center gap-2 px-5 py-2.5 bg-[#ba1a1a] text-white rounded-full font-semibold shadow-lg hover:brightness-110 disabled:opacity-60 transition-all"
+            >
+              <span className="material-symbols-outlined text-base">delete</span>
+              {bulkBusy ? 'Deleting...' : `Delete selected (${selCats.size + selProds.size})`}
+            </button>
+          </div>
+        )}
+
         {categories.map((category) => {
           const isCategoryExpanded = expandedCategories.has(category.id);
           const categoryImgErrorKey = `category-image-${category.id}`;
@@ -1758,6 +1816,14 @@ Continue?`;
             style={{ opacity: draggedCategoryId === category.id ? 0.5 : 1, outline: dragOverCategoryId === category.id && draggedCategoryId !== category.id ? '2px solid #006d2f' : undefined }}
           >
             <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={selCats.has(category.id)}
+                onChange={() => toggleSel(setSelCats, category.id)}
+                onClick={(e) => e.stopPropagation()}
+                className="w-4 h-4 accent-[#ba1a1a] cursor-pointer flex-shrink-0"
+                title="Select category"
+              />
               <span
                 className="material-symbols-outlined text-[#bbcbb9] cursor-grab active:cursor-grabbing select-none"
                 style={{ fontSize: 20 }}
@@ -1989,6 +2055,14 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                               </div>
                             </>
                           )}
+                          <input
+                            type="checkbox"
+                            checked={selProds.has(product.id) || selCats.has(category.id)}
+                            disabled={selCats.has(category.id)}
+                            onChange={() => toggleSel(setSelProds, product.id)}
+                            className="w-4 h-4 accent-[#ba1a1a] cursor-pointer"
+                            title="Select product"
+                          />
                           <button
                             onClick={() => deleteProduct(category.id, product.id)}
                             className="text-[#ba1a1a] hover:bg-[#ffdad6]/50 p-1 rounded-lg transition-colors"
