@@ -1,7 +1,7 @@
 import React from 'react';
 
 // Which layouts a store can really use today. Flip a layout to true when it is built.
-export const LAYOUT_READY = { classic: true, bento: false, quickorder: true, marketplace: false, split: true };
+export const LAYOUT_READY = { classic: true, bento: true, quickorder: true, marketplace: false, split: true };
 
 export const LISTING_LAYOUTS = [
   { id: 'classic',     name: 'Classic',         min: 50,  max: 1000, why: 'Image-first grid. Good all-rounder.' },
