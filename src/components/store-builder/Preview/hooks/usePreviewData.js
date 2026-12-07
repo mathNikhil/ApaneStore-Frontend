@@ -106,6 +106,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
     // Store-wide display settings (Step 2, applies to every product)
     settings: {
       enableImageZoom: true,
+      listingLayout: builderData.listingLayout || 'classic',
     },
     banner: {
       image: null,
@@ -270,6 +271,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
           enableImageZoom: builderData.enableImageZoom !== false,
           categoryImageShape: builderData.categoryImageShape || 'circle',
           categoryImageSize: builderData.categoryImageSize || 'S',
+          listingLayout: builderData.listingLayout || 'classic',
         },
         cart: {
           ...prev.cart,
