@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PreviewBanner from '../components/PreviewBanner';
 import PreviewProductCard from '../components/PreviewProductCard';
-import { QuickOrderList, SplitCategoryRail, BentoGrid } from '../components/ListingLayouts';
+import { QuickOrderList, SplitCategoryRail, BentoGrid, MarketplaceGrid, MarketplaceCategoryRow, MarketplaceToolbar, sortProducts } from '../components/ListingLayouts';
 
 const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const { banner, categories, brand, products, enableProductSearch, settings = {} } = data;
@@ -11,10 +11,11 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const imgSizeClass = imgSize === 'L' ? 'w-[72px] h-[72px]' : imgSize === 'M' ? 'w-16 h-16' : 'w-12 h-12';
   const imgShapeClass = imgShape === 'circle' ? 'rounded-full' : 'rounded-lg';
   // Layouts built so far; anything else (and service stores) stays Classic.
-  const BUILT_LAYOUTS = ['quickorder', 'split', 'bento'];
+  const BUILT_LAYOUTS = ['quickorder', 'split', 'bento', 'marketplace'];
   const listingLayout = (data.storeType !== 'service' && BUILT_LAYOUTS.includes(settings.listingLayout)) ? settings.listingLayout : 'classic';
   const PREVIEW_CAP = 60; // builder preview shows a sample only
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [sortBy, setSortBy] = useState('recommended');
   const [searchQuery, setSearchQuery] = useState('');
 
   const allProducts = products || [];
@@ -52,7 +53,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
     return [];
   };
 
-  const filteredProducts = getFilteredProducts();
+  const filteredProducts = listingLayout === 'marketplace' ? sortProducts(getFilteredProducts(), sortBy) : getFilteredProducts();
   const hasProducts = allProducts.length > 0;
 
   const handleSearchChange = (e) => {
@@ -116,7 +117,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
         </div>
       )}
 
-      {allCategories.length > 0 && listingLayout !== 'split' && (
+      {allCategories.length > 0 && listingLayout !== 'split' && listingLayout !== 'marketplace' && (
         <div className="mb-6 pt-4 pb-6 border-b border-[#e0e3e6] overflow-x-auto hide-scrollbar">
           <div className="flex gap-3 min-w-max items-center">
             <button
@@ -251,6 +252,38 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
               <QuickOrderList
                 products={shown}
                 categoryNameOf={(p) => categoryNameByProduct.get(String(p.id))}
+                brandColors={brand.colors}
+                brandFonts={brand.fonts || brandFonts}
+                device={device}
+                onAddToCart={onAddToCart}
+                addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
+                zoomEnabled={settings?.enableImageZoom !== false}
+              />
+              {capNote}
+            </>
+          );
+        }
+        if (listingLayout === 'marketplace') {
+          const mTitle = isSearching ? 'Search results'
+            : selectedCategory === 'all' ? 'All Products'
+            : (allCategories.find((c) => c.id === selectedCategory)?.name || 'Products');
+          return (
+            <>
+              {allCategories.length > 0 && (
+                <MarketplaceCategoryRow
+                  categories={allCategories}
+                  selectedCategory={selectedCategory}
+                  onSelect={(id) => { setSelectedCategory(id); clearSearch(); }}
+                  brand={brand}
+                  device={device}
+                  imgShape={imgShape}
+                  isSearching={isSearching}
+                  totalCount={allProducts.length}
+                />
+              )}
+              <MarketplaceToolbar title={mTitle} count={filteredProducts.length} sortBy={sortBy} onSort={setSortBy} brand={brand} />
+              <MarketplaceGrid
+                products={shown}
                 brandColors={brand.colors}
                 brandFonts={brand.fonts || brandFonts}
                 device={device}
