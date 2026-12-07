@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PreviewBanner from '../components/PreviewBanner';
 import PreviewProductCard from '../components/PreviewProductCard';
+import { QuickOrderList, SplitCategoryRail } from '../components/ListingLayouts';
 
 const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const { banner, categories, brand, products, enableProductSearch, settings = {} } = data;
@@ -9,10 +10,19 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const imgShape = settings.categoryImageShape || 'circle';
   const imgSizeClass = imgSize === 'L' ? 'w-[72px] h-[72px]' : imgSize === 'M' ? 'w-16 h-16' : 'w-12 h-12';
   const imgShapeClass = imgShape === 'circle' ? 'rounded-full' : 'rounded-lg';
+  // Layouts built so far; anything else (and service stores) stays Classic.
+  const BUILT_LAYOUTS = ['quickorder', 'split'];
+  const listingLayout = (data.storeType !== 'service' && BUILT_LAYOUTS.includes(settings.listingLayout)) ? settings.listingLayout : 'classic';
+  const PREVIEW_CAP = 60; // builder preview shows a sample only
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const allProducts = products || [];
+  const categoryNameByProduct = React.useMemo(() => {
+    const m = new Map();
+    (categories || []).forEach((c) => (c.products || []).forEach((p) => m.set(String(p.id), c.name)));
+    return m;
+  }, [categories]);
   const allCategories = categories || [];
   const searchEnabled = enableProductSearch !== false;
 
@@ -106,7 +116,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
         </div>
       )}
 
-      {allCategories.length > 0 && (
+      {allCategories.length > 0 && listingLayout !== 'split' && (
         <div className="mb-6 pt-4 pb-6 border-b border-[#e0e3e6] overflow-x-auto hide-scrollbar">
           <div className="flex gap-3 min-w-max items-center">
             <button
@@ -213,21 +223,65 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
             <p>No products in this category</p>
           )}
         </div>
-      ) : (
-        <div className={`grid ${gridColsClass} gap-4`}>
-          {filteredProducts.map((product) => (
-            <PreviewProductCard
-              key={product.id}
-              product={product}
-              brandColors={brand.colors}
-              brandFonts={brand.fonts}
-              onAddToCart={onAddToCart}
-              autoSlide={settings?.autoSlideProductImages || false}
-              addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
-            />
-          ))}
-        </div>
-      )}
+      ) : (() => {
+        const shown = filteredProducts.slice(0, PREVIEW_CAP);
+        const capNote = filteredProducts.length > PREVIEW_CAP && (
+          <p className="text-center text-xs py-4 opacity-60" style={{ color: brand.colors.fontBody, fontFamily: brand.fonts?.body || 'Inter' }}>
+            Preview shows the first {PREVIEW_CAP} of {filteredProducts.length}. Your live store loads all of them as customers scroll.
+          </p>
+        );
+        const cards = (cols) => (
+          <div className={`grid ${cols} gap-4`}>
+            {shown.map((product) => (
+              <PreviewProductCard
+                key={product.id}
+                product={product}
+                brandColors={brand.colors}
+                brandFonts={brand.fonts}
+                onAddToCart={onAddToCart}
+                autoSlide={settings?.autoSlideProductImages || false}
+                addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
+              />
+            ))}
+          </div>
+        );
+        if (listingLayout === 'quickorder') {
+          return (
+            <>
+              <QuickOrderList
+                products={shown}
+                categoryNameOf={(p) => categoryNameByProduct.get(String(p.id))}
+                brandColors={brand.colors}
+                brandFonts={brand.fonts || brandFonts}
+                device={device}
+                onAddToCart={onAddToCart}
+                addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
+                zoomEnabled={settings?.enableImageZoom !== false}
+              />
+              {capNote}
+            </>
+          );
+        }
+        if (listingLayout === 'split') {
+          const splitCols = { mobile: 'grid-cols-1', tablet: 'grid-cols-2', desktop: 'grid-cols-3' }[device] || 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+          return (
+            <div className="flex gap-3 items-start">
+              <SplitCategoryRail
+                categories={allCategories}
+                selectedCategory={selectedCategory}
+                onSelect={(id) => { setSelectedCategory(id); clearSearch(); }}
+                totalCount={allProducts.length}
+                isSearching={isSearching}
+                brand={brand}
+                device={device}
+                imgShape={imgShape}
+              />
+              <section className="flex-1 min-w-0">{cards(splitCols)}{capNote}</section>
+            </div>
+          );
+        }
+        return <>{cards(gridColsClass)}{capNote}</>;
+      })()}
     </div>
   );
 };
