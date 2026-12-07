@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useRef } from 'react';
 import axios from 'axios';
 
 const StoreBuilderContext = createContext();
@@ -203,6 +203,13 @@ export const StoreBuilderProvider = ({ children }) => {
         categories: {},
     });
 
+    // Step 2 deletions waiting for the next successful Save. Each entry:
+    // { key, kind: 'category'|'product', catId, index, data }. Until a save goes through
+    // they can be undone; the live `productData.categories` never contains them.
+    const [pendingDeletes, setPendingDeletes] = useState([]);
+    // Product ids whose inventory delete failed after the store saved; retried on the next save.
+    const inventoryRetryRef = useRef([]);
+
     // ✅ Store ID for saving
     const [currentStoreId, setCurrentStoreId] = useState(null);
     const [currentSubdomain, setCurrentSubdomain] = useState(null);
@@ -318,7 +325,9 @@ export const StoreBuilderProvider = ({ children }) => {
             categories: [],
             products: [],
         });
-        
+        setPendingDeletes([]);
+        inventoryRetryRef.current = [];
+
         setUploadedImages({
             logo: null,
             banner: null,
@@ -484,6 +493,42 @@ export const StoreBuilderProvider = ({ children }) => {
             console.log('📌 Current Tenant ID:', tenantId);
             console.log('📌 Current Store ID:', currentStoreId);
 
+            // ── Make Step 2 deletions permanent ──────────────────────────────────
+            // Deleting in Step 2 only hides an item (with Undo). It becomes final here,
+            // after the store config without it has been saved successfully.
+            try {
+                const savedId = effectiveStoreId || response.data?.data?.id;
+                const committed = new Set(pendingDeletes.map(e => e.key));
+                const idMap = new Map();
+                inventoryRetryRef.current.forEach(id => idMap.set(String(id), id));
+                pendingDeletes.forEach(e => {
+                    if (e.kind === 'category') (e.data.products || []).forEach(p => idMap.set(String(p.id), p.id));
+                    else idMap.set(String(e.data.id), e.data.id);
+                });
+                if (committed.size) setPendingDeletes(prev => prev.filter(e => !committed.has(e.key)));
+                if (savedId && idMap.size) {
+                    const all = [...idMap.values()];
+                    const failed = [];
+                    for (let i = 0; i < all.length; i += 4000) {
+                        const chunk = all.slice(i, i + 4000);
+                        try {
+                            await axios.post(
+                                `${API_URL}/api/store/${savedId}/inventory/delete-products`,
+                                { productIds: chunk },
+                                { headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' } }
+                            );
+                        } catch (invErr) {
+                            console.warn('⚠️ Inventory delete failed, will retry on next save:', invErr.message);
+                            failed.push(...chunk);
+                        }
+                    }
+                    inventoryRetryRef.current = failed;
+                }
+            } catch (commitErr) {
+                console.warn('⚠️ Could not finalise deletions:', commitErr.message);
+            }
+            // ─────────────────────────────────────────────────────────────────────
+
             // ── Sync staff members to service.staff_members ──────────────────────
             // The Store Builder only saves staff to the config JSON blob.
             // service.staff_members is a separate table the slot engine and
@@ -559,6 +604,8 @@ export const StoreBuilderProvider = ({ children }) => {
                 // This prevents data from previous store leaking into new store
                 setBrandData({});
                 setProductData({ categories: [], banner: {} });
+                setPendingDeletes([]);
+                inventoryRetryRef.current = [];
                 setCartData({ enableDineIn: false, dineInLabel: 'Dine In', freeDelivery: false, freeDeliveryThreshold: 0, deliveryCharge: 0, showProgressBar: true, showDeliveryMessage: true, enableGST: true, gstRate: 0, tabName: 'Cart', taxLabel: 'GST', showGSTBreakdownCart: true, showGSTBreakdownCheckout: true, gstNumber: '', deliveryZones: [], dineInLocations: [] });
                 setPaymentData({ codEnabled: false, upiEnabled: false, cardEnabled: false, netBankingEnabled: false, upiId: '', upiAppName: '', showQRCode: true, showUPIId: true, defaultPayment: 'cod' });
                 setAddressData({});
@@ -742,6 +789,8 @@ export const StoreBuilderProvider = ({ children }) => {
         setProfileData,
         setReturnData,
         setCurrentStep,
+        pendingDeletes,
+        setPendingDeletes,
         setTenantId,       // ✅ NEW: Allow setting tenantId
         // Update functions
         updateBrandData,
