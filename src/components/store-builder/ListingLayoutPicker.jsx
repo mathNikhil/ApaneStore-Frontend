@@ -70,8 +70,8 @@ const ListingLayoutPicker = ({ value, onChange, productCount = 0 }) => (
       {productCount > 0 && <> You have <b>{fmt(productCount)}</b> product{productCount === 1 ? '' : 's'}.</>}
     </p>
     {/* One row of five. On a narrow screen the row scrolls sideways instead of wrapping. */}
-    <div role="radiogroup" aria-label="Product list layout" className="overflow-x-auto pb-1">
-      <div className="grid grid-cols-5 gap-2 min-w-[640px]">
+    <div role="radiogroup" aria-label="Product list layout" className="overflow-x-auto pt-3 pr-3 pb-1">
+      <div className="grid grid-cols-5 gap-2 min-w-[640px] items-stretch">
         {LISTING_LAYOUTS.map(l => {
           const ready = LAYOUT_READY[l.id];
           const selected = (value || 'classic') === l.id;
@@ -85,7 +85,7 @@ const ListingLayoutPicker = ({ value, onChange, productCount = 0 }) => (
               disabled={!ready}
               title={l.why}
               onClick={() => ready && onChange(l.id)}
-              className={`relative text-left rounded-xl border-2 p-2 transition-all ${selected ? 'border-[#006d2f] bg-[#f0fdf4] ring-2 ring-[#006d2f]/20' : 'border-[#e0e3e6] bg-white'} ${ready ? 'hover:border-[#006d2f]' : 'opacity-60 cursor-not-allowed'}`}
+              className={`relative flex flex-col items-stretch justify-start text-left rounded-xl border-2 p-2 transition-all ${selected ? 'border-[#006d2f] bg-[#f0fdf4] ring-2 ring-[#006d2f]/20' : 'border-[#e0e3e6] bg-white'} ${ready ? 'hover:border-[#006d2f]' : 'opacity-60 cursor-not-allowed'}`}
             >
               {selected && (
                 <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#006d2f] text-white flex items-center justify-center text-[11px] font-bold shadow">&#10003;</span>
