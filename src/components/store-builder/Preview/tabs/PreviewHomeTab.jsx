@@ -258,6 +258,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
                 onAddToCart={onAddToCart}
                 addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
                 zoomEnabled={settings?.enableImageZoom !== false}
+                autoSlide={settings?.autoSlideProductImages || false}
               />
               {capNote}
             </>
@@ -290,6 +291,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
                 onAddToCart={onAddToCart}
                 addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
                 zoomEnabled={settings?.enableImageZoom !== false}
+                autoSlide={settings?.autoSlideProductImages || false}
               />
               {capNote}
             </>
@@ -306,6 +308,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
                 onAddToCart={onAddToCart}
                 addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
                 zoomEnabled={settings?.enableImageZoom !== false}
+                autoSlide={settings?.autoSlideProductImages || false}
               />
               {capNote}
             </>
