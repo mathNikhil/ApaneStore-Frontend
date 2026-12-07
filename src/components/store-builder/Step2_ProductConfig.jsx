@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ListingLayoutPicker from './ListingLayoutPicker';
+import { QuickOrderList, SplitCategoryRail } from './Preview/components/ListingLayouts';
 import { useNavigate } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
 import StoreBuilderLayout from './StoreBuilderLayout';
@@ -231,6 +232,7 @@ const Step2_ProductConfig = () => {
   const [showAddCategory, setShowAddCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
   const [showQuickPreview, setShowQuickPreview] = useState(false);
+  const [previewCat, setPreviewCat] = useState('all');
 
   // Close info panels when clicking anywhere outside
   React.useEffect(() => {
@@ -1272,9 +1274,59 @@ Continue?`;
           fontBody: brandData.brandColors?.fontBody || '#556067',
         };
 
+        // Layout chosen in "Product List Layout" (service stores always use the classic list)
+        const previewLayout = (effectiveStoreType !== 'service' && ['quickorder', 'split'].includes(listingLayout)) ? listingLayout : 'classic';
+        const wide = previewLayout !== 'classic';
+        const PREVIEW_CAP = 60; // the preview shows a sample, never thousands of rows
+        const allPreviewProducts = categories.flatMap((c) => c.products || []);
+        const previewBrand = { colors: previewColors, fonts: { heading: 'Inter', body: 'Inter' } };
+
+        const renderPreviewCard = (product) => {
+                          const firstVariation = product.variations?.[0];
+                          const firstSize = firstVariation?.sizes?.[0];
+                          const price = firstSize?.price || '0';
+                          const discount = product.discount || 0;
+                          const originalPrice = discount > 0 ? parseFloat(price) / (1 - discount / 100) : price;
+
+                          return (
+                            <div key={product.id} className="rounded-lg border border-[#e0e3e6] overflow-hidden hover:shadow-md transition-shadow" style={{ backgroundColor: previewColors.background }}>
+                              <div className="h-40 bg-[#f7f9fc] flex items-center justify-center overflow-hidden">
+                                {product.images && product.images.length > 0 ? (
+                                  <img src={product.images[0].url} alt={product.name} className="w-full h-full object-cover" />
+                                ) : (
+                                  <span className="material-symbols-outlined text-4xl text-[#bbcbb9]">image</span>
+                                )}
+                              </div>
+                              <div className="p-4">
+                                <h4 className="font-semibold text-sm" style={{ color: previewColors.fontHeader }}>{product.name}</h4>
+                                <p className="text-xs mt-1 line-clamp-2" style={{ color: previewColors.fontBody }}>{product.description || 'No description'}</p>
+                                <div className="mt-2 flex items-center gap-2">
+                                  <span className="text-lg font-bold" style={{ color: previewColors.primary }}>₹{parseFloat(price).toFixed(2)}</span>
+                                  {discount > 0 && (
+                                    <>
+                                      <span className="text-xs line-through" style={{ color: previewColors.fontBody }}>₹{parseFloat(originalPrice).toFixed(2)}</span>
+                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: `${previewColors.primary}33`, color: previewColors.primary }}>{Math.round(discount)}% OFF</span>
+                                    </>
+                                  )}
+                                </div>
+                                {product.variations && product.variations.length > 0 && (
+                                  <div className="mt-2">
+                                    <p className="text-xs" style={{ color: previewColors.fontBody }}>
+                                      {product.variations.length} variation{product.variations.length > 1 ? 's' : ''}
+                                    </p>
+                                  </div>
+                                )}
+                                <button className="w-full mt-3 py-1.5 rounded-lg font-semibold text-sm hover:brightness-105 transition-all" style={{ backgroundColor: previewColors.button, color: previewColors.buttonLabel }}>
+                                  {addToCartLabel || 'Add to Cart'}
+                                </button>
+                              </div>
+                            </div>
+                          );
+        };
+
         return (
         <div className="fixed inset-0 bg-black/50 z-[200] flex items-center justify-center p-4">
-          <div className="rounded-xl max-w-4xl w-full max-h-[95vh] overflow-y-auto" style={{ backgroundColor: previewColors.background }}>
+          <div className={`rounded-xl ${wide ? 'max-w-6xl' : 'max-w-4xl'} w-full max-h-[95vh] overflow-y-auto`} style={{ backgroundColor: previewColors.background }}>
             <div className="sticky top-0 border-b border-[#e0e3e6] p-4 flex justify-between items-center z-10" style={{ backgroundColor: previewColors.background }}>
               <div>
                 <h3 className="font-bold text-lg" style={{ color: previewColors.fontHeader }}>Quick Store Preview</h3>
@@ -1289,7 +1341,7 @@ Continue?`;
               </button>
             </div>
 
-            <div className="p-6 max-w-3xl mx-auto">
+            <div className={`p-6 ${wide ? 'max-w-5xl' : 'max-w-3xl'} mx-auto`}>
               {/* Hero Banner */}
               <div 
                 className="relative w-full overflow-hidden rounded-xl mb-8"
@@ -1351,7 +1403,55 @@ Continue?`;
                   <span className="material-symbols-outlined text-6xl block mb-4 opacity-30">storefront</span>
                   <p>No categories added yet</p>
                 </div>
-              ) : (
+              ) : previewLayout === 'quickorder' ? (
+                <div>
+                  <p className="text-xs font-semibold mb-2" style={{ color: previewColors.fontHeader }}>
+                    {allPreviewProducts.length} product{allPreviewProducts.length === 1 ? '' : 's'}
+                    {allPreviewProducts.length > PREVIEW_CAP ? ` (preview shows the first ${PREVIEW_CAP}, your store loads the rest as shoppers scroll)` : ''}
+                  </p>
+                  <QuickOrderList
+                    products={allPreviewProducts.slice(0, PREVIEW_CAP)}
+                    categoryNameOf={(p) => categories.find((c) => (c.products || []).some((x) => x.id === p.id))?.name}
+                    brandColors={previewColors}
+                    brandFonts={previewBrand.fonts}
+                    device="desktop"
+                    onAddToCart={() => {}}
+                    stockMap={{}}
+                    addToCartLabel={addToCartLabel || 'Add to Cart'}
+                    zoomEnabled={enableImageZoom !== false}
+                    initialProductId={null}
+                    getCoupons={() => []}
+                  />
+                </div>
+              ) : previewLayout === 'split' ? (() => {
+                const pick = previewCat === 'all' ? null : categories.find((c) => c.id === previewCat);
+                const list = pick ? (pick.products || []) : allPreviewProducts;
+                return (
+                  <div className="flex gap-3 items-start">
+                    <SplitCategoryRail
+                      categories={categories}
+                      selectedCategory={pick ? previewCat : 'all'}
+                      onSelect={setPreviewCat}
+                      totalCount={allPreviewProducts.length}
+                      isSearching={false}
+                      brand={previewBrand}
+                      device="desktop"
+                      imgShape={categoryImageShape}
+                    />
+                    <section className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-3">
+                        <h3 className="text-sm font-bold" style={{ color: previewColors.fontHeader }}>{pick ? pick.name : 'All Products'}</h3>
+                        <span className="text-[11px]" style={{ color: previewColors.fontBody }}>
+                          Showing {Math.min(list.length, PREVIEW_CAP)} of {list.length}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                        {list.slice(0, PREVIEW_CAP).map(renderPreviewCard)}
+                      </div>
+                    </section>
+                  </div>
+                );
+              })() : (
                 categories.map((category) => (
                   <div key={category.id} className="mb-8">
                     <h2 className="text-xl font-bold mb-4" style={{ color: previewColors.fontHeader }}>{category.name}</h2>
@@ -1359,48 +1459,7 @@ Continue?`;
                       <p className="text-sm" style={{ color: previewColors.fontBody }}>{effectiveStoreType === "service" ? "No services in this category" : "No products in this category"}</p>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                        {category.products.map((product) => {
-                          const firstVariation = product.variations?.[0];
-                          const firstSize = firstVariation?.sizes?.[0];
-                          const price = firstSize?.price || '0';
-                          const discount = product.discount || 0;
-                          const originalPrice = discount > 0 ? parseFloat(price) / (1 - discount / 100) : price;
-
-                          return (
-                            <div key={product.id} className="rounded-lg border border-[#e0e3e6] overflow-hidden hover:shadow-md transition-shadow" style={{ backgroundColor: previewColors.background }}>
-                              <div className="h-40 bg-[#f7f9fc] flex items-center justify-center overflow-hidden">
-                                {product.images && product.images.length > 0 ? (
-                                  <img src={product.images[0].url} alt={product.name} className="w-full h-full object-cover" />
-                                ) : (
-                                  <span className="material-symbols-outlined text-4xl text-[#bbcbb9]">image</span>
-                                )}
-                              </div>
-                              <div className="p-4">
-                                <h4 className="font-semibold text-sm" style={{ color: previewColors.fontHeader }}>{product.name}</h4>
-                                <p className="text-xs mt-1 line-clamp-2" style={{ color: previewColors.fontBody }}>{product.description || 'No description'}</p>
-                                <div className="mt-2 flex items-center gap-2">
-                                  <span className="text-lg font-bold" style={{ color: previewColors.primary }}>₹{parseFloat(price).toFixed(2)}</span>
-                                  {discount > 0 && (
-                                    <>
-                                      <span className="text-xs line-through" style={{ color: previewColors.fontBody }}>₹{parseFloat(originalPrice).toFixed(2)}</span>
-                                      <span className="text-xs font-bold px-1.5 py-0.5 rounded" style={{ backgroundColor: `${previewColors.primary}33`, color: previewColors.primary }}>{Math.round(discount)}% OFF</span>
-                                    </>
-                                  )}
-                                </div>
-                                {product.variations && product.variations.length > 0 && (
-                                  <div className="mt-2">
-                                    <p className="text-xs" style={{ color: previewColors.fontBody }}>
-                                      {product.variations.length} variation{product.variations.length > 1 ? 's' : ''}
-                                    </p>
-                                  </div>
-                                )}
-                                <button className="w-full mt-3 py-1.5 rounded-lg font-semibold text-sm hover:brightness-105 transition-all" style={{ backgroundColor: previewColors.button, color: previewColors.buttonLabel }}>
-                                  {addToCartLabel || 'Add to Cart'}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
+                        {category.products.map(renderPreviewCard)}
                       </div>
                     )}
                   </div>
