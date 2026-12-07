@@ -11,6 +11,7 @@ import OnboardingPage from './components/auth/OnboardingPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
 import DashboardPage from './components/dashboard/DashboardPage';
 import ProfilePage from './components/dashboard/ProfilePage';
+import GuidePage from './components/Common/GuidePage';
 import MarketPage from './components/dashboard/market/Market';
 import StoreBuilderRouter from './components/store-builder/StoreBuilderRouter';
 import PublishDomainSelection from './components/publish-flow/PublishDomainSelection';
@@ -74,6 +75,7 @@ function App() {
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
             <Route path="/profile/:section" element={<ProfilePage />} />
+            <Route path="/guides/:slug" element={<GuidePage />} />
             <Route path="/market" element={<ProtectedRoute><MarketPage /></ProtectedRoute>} />
             
             {/* Publish Flow Routes - outside StoreBuilderRouter to avoid context conflicts */}
