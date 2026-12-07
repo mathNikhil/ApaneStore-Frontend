@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../Context/AuthContext';
-import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Navigate, Link } from 'react-router-dom';
 import TopAppBar from '../Common/TopAppBar';
 import BottomNav from '../Common/BottomNav';
 import ProfileSection from './profile-sections/ProfileSection';
@@ -101,14 +101,25 @@ const ProfilePage = () => {
 
   // Derive activeKey from URL — works for both /profile and /profile/:section
   const pathSection = location.pathname.split('/profile/')[1] || null;
-  const activeKey = pathSection || section || (isLoggedIn ? 'profile' : 'about');
+  const rawKey = pathSection || section || (isLoggedIn ? 'profile' : 'about');
+  // SEO: /profile/aboutus is THE public About URL (listed in the sitemap, canonical in
+  // the crawler HTML). It must never change. /profile/about is only an old alias.
+  const activeKey = rawKey === 'aboutus' ? 'about' : rawKey;
+
+  // Real URL for each nav item, used as a real <a href> so crawlers can follow it
+  const navPath = (key) => (key === 'about' ? '/profile/aboutus' : key === 'profile' ? '/profile' : '/profile/' + key);
 
   const handleNav = (key) => {
-    navigate(key === 'profile' ? '/profile' : `/profile/${key}`);
+    navigate(navPath(key));
     setMobileMenuOpen(false);
   };
 
   const activeItem = NAV_ITEMS.find(i => i.key === activeKey) || NAV_ITEMS[0];
+
+  // Old alias -> the one official About URL
+  if (rawKey === 'about') {
+    return <Navigate to="/profile/aboutus" replace />;
+  }
 
   // Protected sections — redirect to login if not authenticated
   const PROTECTED_SECTIONS = ['profile', 'invoices', 'refer'];
@@ -152,9 +163,10 @@ const ProfilePage = () => {
               {NAV_ITEMS.map(item => {
                 const isActive = activeKey === item.key;
                 return (
-                  <button
+                  <Link
                     key={item.key}
-                    onClick={() => handleNav(item.key)}
+                    to={navPath(item.key)}
+                    onClick={() => setMobileMenuOpen(false)}
                     className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl mb-1 text-left transition-all ${
                       isActive
                         ? 'bg-[#006d2f]/10 text-[#006d2f]'
@@ -170,7 +182,7 @@ const ProfilePage = () => {
                     {isActive && (
                       <span className="ml-auto material-symbols-outlined text-sm text-[#006d2f]">chevron_right</span>
                     )}
-                  </button>
+                  </Link>
                 );
               })}
             </nav>
