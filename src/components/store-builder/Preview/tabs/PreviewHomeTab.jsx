@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import PreviewBanner from '../components/PreviewBanner';
 import PreviewProductCard from '../components/PreviewProductCard';
 import { QuickOrderList, SplitCategoryRail, BentoGrid, MarketplaceGrid, MarketplaceCategoryRow, MarketplaceToolbar, sortProducts } from '../components/ListingLayouts';
@@ -56,6 +56,18 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const filteredProducts = listingLayout === 'marketplace' ? sortProducts(getFilteredProducts(), sortBy) : getFilteredProducts();
   const hasProducts = allProducts.length > 0;
 
+  // The search + category bar stays pinned under the header while the products scroll beneath it.
+  // Its height is shared (CSS variable) so other sticky parts can sit just below it.
+  const barRef = useRef(null);
+  const [barH, setBarH] = useState(0);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => setBarH(Math.round(el.getBoundingClientRect().height)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const handleSearchChange = (e) => {
     const value = e.target.value;
     setSearchQuery(value);
@@ -67,7 +79,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const clearSearch = () => setSearchQuery('');
 
   return (
-    <div className="p-4 max-w-7xl mx-auto">
+    <div className="p-4 max-w-7xl mx-auto" style={{ '--home-bar-h': `${barH}px` }}>
       <PreviewBanner
         image={banner.image}
         images={banner.images}
@@ -86,8 +98,9 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
         fonts={brand.fonts}
       />
 
+      <div ref={barRef} className="sticky z-30 -mx-4 px-4" style={{ top: 'var(--store-sticky-top, 0px)', backgroundColor: brand.colors.background || '#FFFFFF' }}>
       {searchEnabled && (
-        <div className="mb-4 mt-4">
+        <div className="pt-3 pb-2">
           <div
             className="relative flex items-center rounded-full border-2 px-4 py-2"
             style={{ borderColor: isSearching ? brand.colors.primary : brand.colors.secondary }}
@@ -118,7 +131,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
       )}
 
       {allCategories.length > 0 && listingLayout !== 'split' && listingLayout !== 'marketplace' && (
-        <div className="mb-6 pt-4 pb-6 border-b border-[#e0e3e6] overflow-x-auto hide-scrollbar">
+        <div className="pt-1 pb-3 border-b border-[#e0e3e6] overflow-x-auto hide-scrollbar">
           <div className="flex gap-3 min-w-max items-center">
             <button
               onClick={() => { setSelectedCategory('all'); clearSearch(); }}
@@ -207,6 +220,19 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
           </div>
         </div>
       )}
+      {listingLayout === 'marketplace' && allCategories.length > 0 && (
+        <MarketplaceCategoryRow
+          categories={allCategories}
+          selectedCategory={selectedCategory}
+          onSelect={(id) => { setSelectedCategory(id); clearSearch(); }}
+          brand={brand}
+          device={device}
+          imgShape={imgShape}
+          isSearching={isSearching}
+          totalCount={allProducts.length}
+        />
+      )}
+      </div>
 
       {!hasProducts ? (
         <div className="text-center py-12" style={{ color: brand.colors.fontBody, fontFamily: brand.fonts?.body || 'Inter' }}>
@@ -270,18 +296,6 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
             : (allCategories.find((c) => c.id === selectedCategory)?.name || 'Products');
           return (
             <>
-              {allCategories.length > 0 && (
-                <MarketplaceCategoryRow
-                  categories={allCategories}
-                  selectedCategory={selectedCategory}
-                  onSelect={(id) => { setSelectedCategory(id); clearSearch(); }}
-                  brand={brand}
-                  device={device}
-                  imgShape={imgShape}
-                  isSearching={isSearching}
-                  totalCount={allProducts.length}
-                />
-              )}
               <MarketplaceToolbar title={mTitle} count={filteredProducts.length} sortBy={sortBy} onSort={setSortBy} brand={brand} />
               <MarketplaceGrid
                 products={shown}
