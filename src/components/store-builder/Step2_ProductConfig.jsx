@@ -2,6 +2,7 @@ import AIAssistant from './AIAssistant';
 import * as XLSX from 'xlsx';
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import ListingLayoutPicker from './ListingLayoutPicker';
 import { useNavigate } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
 import StoreBuilderLayout from './StoreBuilderLayout';
@@ -157,6 +158,7 @@ const Step2_ProductConfig = () => {
   const [enableImageZoom, setEnableImageZoom] = useState(productData.enableImageZoom !== false);
   const [categoryImageShape, setCategoryImageShape] = useState(productData.categoryImageShape || 'circle');
   const [categoryImageSize, setCategoryImageSize] = useState(productData.categoryImageSize || 'S');
+  const [listingLayout, setListingLayout] = useState(productData.listingLayout || 'classic');
   const [autoSlideProductImages, setAutoSlideProductImages] = useState(productData.autoSlideProductImages || false);
 
   // ✅ FIX: Re-hydrate product/banner state once loadStore() actually finishes.
@@ -198,6 +200,9 @@ const Step2_ProductConfig = () => {
     }
     if (currentStoreId && productData.categoryImageSize) {
       setCategoryImageSize(productData.categoryImageSize);
+    }
+    if (currentStoreId && productData.listingLayout) {
+      setListingLayout(productData.listingLayout);
     }
     if (currentStoreId && productData.autoSlideProductImages !== undefined) {
       setAutoSlideProductImages(productData.autoSlideProductImages || false);
@@ -477,6 +482,7 @@ const Step2_ProductConfig = () => {
       enableImageZoom: enableImageZoom,
       categoryImageShape: categoryImageShape,
       categoryImageSize: categoryImageSize,
+      listingLayout: listingLayout,
       autoSlideProductImages: autoSlideProductImages,
       addToCartLabel: addToCartLabel,
       banner: {
@@ -496,7 +502,7 @@ const Step2_ProductConfig = () => {
         textColor: textColor,
       }
     });
-  }, [categories, bannerImage, bannerImages, bannerTagline, bannerSubtitle, bannerCta, bannerHeight, bannerBgColor, showCta, showText, textAlignment, textColor, textShadow, enableImageZoom, categoryImageShape, categoryImageSize, autoSlideProductImages, addToCartLabel]);
+  }, [categories, bannerImage, bannerImages, bannerTagline, bannerSubtitle, bannerCta, bannerHeight, bannerBgColor, showCta, showText, textAlignment, textColor, textShadow, enableImageZoom, categoryImageShape, categoryImageSize, listingLayout, autoSlideProductImages, addToCartLabel]);
 
   const lastIdRef = React.useRef(0);
   const generateId = () => {
@@ -1726,6 +1732,19 @@ Continue?`;
           </div>
 
         </div>
+      </Card>
+
+      {/* Product list layout */}
+      <Card className="mb-6">
+        <div className="flex items-center gap-2 mb-4">
+          <span className="material-symbols-outlined text-[#006d2f]">view_quilt</span>
+          <h2 className="font-label-md text-label-md text-[#556067] uppercase tracking-wider text-xs">Product List Layout</h2>
+        </div>
+        <ListingLayoutPicker
+          value={listingLayout}
+          onChange={setListingLayout}
+          productCount={categories.reduce((n, c) => n + (c.products?.length || 0), 0)}
+        />
       </Card>
 
       {/* Product CTA Label */}
