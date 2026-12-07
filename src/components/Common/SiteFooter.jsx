@@ -18,12 +18,14 @@ const SiteFooter = () => {
   if (HIDDEN_PREFIXES.some((p) => pathname.startsWith(p))) return null;
 
   return (
-    <footer className="pb-24 lg:pb-6">
+    <footer>
     {/* ── Footer ── */}
     <div className="max-w-4xl mx-auto px-4 py-7 border-t border-[#c8e8d2]">
       <p className="text-xs text-[#556b5c]">© 2026 AapnaEstore</p>
-      <p className="text-xs mt-2 space-x-3"><a href="/profile/aboutus" className="text-[#006d2f] underline">About</a><a href="/guides/how-to-take-your-offline-shop-online" className="text-[#006d2f] underline">Guide: Take your shop online</a><a href="/profile/faq" className="text-[#006d2f] underline">FAQ</a><a href="/profile/pricing" className="text-[#006d2f] underline">Pricing</a><a href="/profile/refund" className="text-[#006d2f] underline">Refund Policy</a><a href="/profile/terms" className="text-[#006d2f] underline">Terms</a><a href="/profile/privacy" className="text-[#006d2f] underline">Privacy</a></p>
+      <nav className="mt-3 flex flex-wrap gap-x-5 gap-y-3 text-sm"><a href="/profile/aboutus" className="text-[#006d2f] underline">About</a><a href="/guides/how-to-take-your-offline-shop-online" className="text-[#006d2f] underline">Guide: Take your shop online</a><a href="/profile/faq" className="text-[#006d2f] underline">FAQ</a><a href="/profile/pricing" className="text-[#006d2f] underline">Pricing</a><a href="/profile/refund" className="text-[#006d2f] underline">Refund Policy</a><a href="/profile/terms" className="text-[#006d2f] underline">Terms</a><a href="/profile/privacy" className="text-[#006d2f] underline">Privacy</a></nav>
     </div>
+    {/* spacer so the fixed bottom tab bar never covers the links */}
+    <div aria-hidden="true" style={{ height: 'calc(110px + env(safe-area-inset-bottom))' }} />
     </footer>
   );
 };
