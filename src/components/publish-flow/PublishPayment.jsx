@@ -56,7 +56,7 @@ const PublishPayment = () => {
                 const [pgRes, testRes] = await Promise.all([
                     fetch(`${API}/api/public/payment-gateway-status`).then(r => r.json()).catch(() => ({ success: false })),
                     userPhone
-                        ? fetch(`${API}/api/public/is-test-tenant?phone=${userPhone}`).then(r => r.json()).catch(() => ({ success: false, isTestTenant: false }))
+                        ? fetch(`${API}/api/public/is-test-tenant`, { headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` } }).then(r => r.json()).catch(() => ({ success: false, isTestTenant: false }))
                         : Promise.resolve({ success: true, isTestTenant: false })
                 ]);
 
