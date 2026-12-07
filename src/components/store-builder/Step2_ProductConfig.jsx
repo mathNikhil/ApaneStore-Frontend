@@ -3,7 +3,7 @@ import * as XLSX from 'xlsx';
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ListingLayoutPicker from './ListingLayoutPicker';
-import { QuickOrderList, SplitCategoryRail } from './Preview/components/ListingLayouts';
+import { QuickOrderList, SplitCategoryRail, BentoGrid } from './Preview/components/ListingLayouts';
 import { useNavigate } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
 import StoreBuilderLayout from './StoreBuilderLayout';
@@ -1275,7 +1275,7 @@ Continue?`;
         };
 
         // Layout chosen in "Product List Layout" (service stores always use the classic list)
-        const previewLayout = (effectiveStoreType !== 'service' && ['quickorder', 'split'].includes(listingLayout)) ? listingLayout : 'classic';
+        const previewLayout = (effectiveStoreType !== 'service' && ['quickorder', 'split', 'bento'].includes(listingLayout)) ? listingLayout : 'classic';
         const wide = previewLayout !== 'classic';
         const PREVIEW_CAP = 60; // the preview shows a sample, never thousands of rows
         const allPreviewProducts = categories.flatMap((c) => c.products || []);
@@ -1422,6 +1422,26 @@ Continue?`;
                     initialProductId={null}
                     getCoupons={() => []}
                   />
+                </div>
+              ) : previewLayout === 'bento' ? (
+                <div>
+                  <BentoGrid
+                    products={allPreviewProducts.slice(0, PREVIEW_CAP)}
+                    brandColors={previewColors}
+                    brandFonts={previewBrand.fonts}
+                    device="desktop"
+                    onAddToCart={() => {}}
+                    stockMap={{}}
+                    addToCartLabel={addToCartLabel || 'Add to Cart'}
+                    zoomEnabled={enableImageZoom !== false}
+                    initialProductId={null}
+                    getCoupons={() => []}
+                  />
+                  {allPreviewProducts.length > PREVIEW_CAP && (
+                    <p className="text-center text-xs py-4 opacity-60" style={{ color: previewColors.fontBody }}>
+                      Preview shows the first {PREVIEW_CAP} of {allPreviewProducts.length}.
+                    </p>
+                  )}
                 </div>
               ) : previewLayout === 'split' ? (() => {
                 const pick = previewCat === 'all' ? null : categories.find((c) => c.id === previewCat);
