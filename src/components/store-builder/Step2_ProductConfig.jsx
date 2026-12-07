@@ -1422,6 +1422,7 @@ Continue?`;
                     zoomEnabled={enableImageZoom !== false}
                     initialProductId={null}
                     getCoupons={() => []}
+                    autoSlide={autoSlideProductImages}
                   />
                 </div>
               ) : previewLayout === 'marketplace' ? (() => {
@@ -1451,6 +1452,7 @@ Continue?`;
                       zoomEnabled={enableImageZoom !== false}
                       initialProductId={null}
                       getCoupons={() => []}
+                    autoSlide={autoSlideProductImages}
                     />
                     {list.length > PREVIEW_CAP && (
                       <p className="text-center text-xs py-4 opacity-60" style={{ color: previewColors.fontBody }}>
@@ -1472,6 +1474,7 @@ Continue?`;
                     zoomEnabled={enableImageZoom !== false}
                     initialProductId={null}
                     getCoupons={() => []}
+                    autoSlide={autoSlideProductImages}
                   />
                   {allPreviewProducts.length > PREVIEW_CAP && (
                     <p className="text-center text-xs py-4 opacity-60" style={{ color: previewColors.fontBody }}>
