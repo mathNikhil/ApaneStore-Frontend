@@ -52,7 +52,7 @@ const ImageError = ({ error }) => {
 const Step2_ProductConfig = () => {
   const navigate = useNavigate();
   // ✅ FIX: Destructure `currentStoreId` instead of `storeId`!
-  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore } = useStoreBuilder();
+  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore, pendingDeletes, setPendingDeletes } = useStoreBuilder();
   const effectiveStoreType = storeType || 'product';
 
   const [bookingSettings, setBookingSettings] = React.useState({
@@ -767,45 +767,74 @@ Continue?`;
     if (saveStore) saveStore().catch(err => console.error('Save failed:', err));
   }, [saveRequested, productData.categories, categories]);
 
-  // One state update, one save, one backend call for any number of deletions.
-  const removeMany = async (catIds, prodIds) => {
+  // Deleting only HIDES items. They are removed for good (store + inventory) when the next
+  // Save goes through (see saveStore in StoreBuilderContext), so Undo works until then.
+  const removeMany = (catIds, prodIds) => {
     const catSet = new Set(catIds), prodSet = new Set(prodIds);
-    const allProdIds = [];
-    categories.forEach(c => (c.products || []).forEach(p => { if (catSet.has(c.id) || prodSet.has(p.id)) allProdIds.push(p.id); }));
+    const batch = pendingDeletes.reduce((m, e) => Math.max(m, e.batch || 0), 0) + 1; // strictly increasing, so Undo order is exact
+    const entries = [];
+    categories.forEach((c, ci) => {
+      if (catSet.has(c.id)) { entries.push({ key: `c${c.id}-${batch}`, batch, kind: 'category', catId: c.id, index: ci, data: c }); return; }
+      (c.products || []).forEach((p, pi) => {
+        if (prodSet.has(p.id)) entries.push({ key: `p${p.id}-${batch}`, batch, kind: 'product', catId: c.id, index: pi, data: p });
+      });
+    });
+    if (!entries.length) return;
+    setPendingDeletes(prev => [...prev, ...entries]);
     setCategories(categories
       .filter(c => !catSet.has(c.id))
       .map(c => ({ ...c, products: (c.products || []).filter(p => !prodSet.has(p.id)) })));
     setSelCats(new Set()); setSelProds(new Set());
-    setSaveRequested(true);
-    const token = localStorage.getItem('token');
-    if (currentStoreId && token && allProdIds.length) {
-      try {
-        const r = await fetch(`https://api.aapnaestore.com/api/store/${currentStoreId}/inventory/delete-products`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-          body: JSON.stringify({ productIds: allProdIds })
-        });
-        if (!r.ok) console.error('Bulk delete from inventory failed:', r.status);
-      } catch (err) { console.error('Bulk delete from inventory failed:', err); }
-    }
   };
 
-  const deleteSelected = async () => {
-    const nCat = selCats.size, nProd = selProds.size;
-    if (!nCat && !nProd) return;
-    const parts = [];
-    if (nCat) parts.push(`${nCat} categor${nCat === 1 ? 'y (with all its products)' : 'ies (with all their products)'}`);
-    if (nProd) parts.push(`${nProd} product${nProd === 1 ? '' : 's'}`);
-    if (!window.confirm(`Delete ${parts.join(' and ')}? This also removes them from your inventory and cannot be undone.`)) return;
-    setBulkBusy(true);
-    try { await removeMany([...selCats], [...selProds]); } finally { setBulkBusy(false); }
+  // Put one deleted entry back where it was. Returns null if it can't (its category is deleted too).
+  const restoreEntry = (cats, e) => {
+    if (e.kind === 'category') {
+      if (cats.some(c => c.id === e.data.id)) return cats;
+      const next = [...cats];
+      next.splice(Math.min(e.index, next.length), 0, e.data);
+      return next;
+    }
+    const ci = cats.findIndex(c => c.id === e.catId);
+    if (ci < 0) return null;
+    const cat = cats[ci];
+    if ((cat.products || []).some(p => p.id === e.data.id)) return cats;
+    const prods = [...(cat.products || [])];
+    prods.splice(Math.min(e.index, prods.length), 0, e.data);
+    const next = [...cats];
+    next[ci] = { ...cat, products: prods };
+    return next;
   };
 
-  const deleteCategory = (categoryId) => {
-    if (window.confirm('Delete this category and all its products? This also removes them from your inventory.')) {
-      removeMany([categoryId], []);
-    }
+  const undoDelete = (key) => {
+    const e = pendingDeletes.find(x => x.key === key);
+    if (!e) return;
+    const next = restoreEntry(categories, e);
+    if (!next) return;
+    setCategories(next);
+    setPendingDeletes(prev => prev.filter(x => x.key !== key));
   };
+
+  const undoAll = () => {
+    // newest delete first; inside one delete, oldest position first (so indexes line up)
+    const byBatch = new Map();
+    pendingDeletes.forEach(e => { if (!byBatch.has(e.batch)) byBatch.set(e.batch, []); byBatch.get(e.batch).push(e); });
+    let cats = categories;
+    const restored = new Set();
+    [...byBatch.keys()].reverse().forEach(b => byBatch.get(b).forEach(e => {
+      const n = restoreEntry(cats, e);
+      if (n) { cats = n; restored.add(e.key); }
+    }));
+    setCategories(cats);
+    setPendingDeletes(prev => prev.filter(x => !restored.has(x.key)));
+  };
+
+  const deleteSelected = () => {
+    if (!selCats.size && !selProds.size) return;
+    removeMany([...selCats], [...selProds]);
+  };
+
+  const deleteCategory = (categoryId) => removeMany([categoryId], []);
 
   const addProduct = (categoryId) => {
     const newId = generateId();
@@ -832,11 +861,7 @@ Continue?`;
     setExpandedProducts(prev => new Set(prev).add(newId));
   };
 
-  const deleteProduct = (categoryId, productId) => {
-    if (window.confirm('Delete this product? It will be permanently removed from your store and inventory.')) {
-      removeMany([], [productId]);
-    }
-  };
+  const deleteProduct = (categoryId, productId) => removeMany([], [productId]);
 
   const addVariation = (categoryId, productId) => {
     const newId = generateId();
@@ -1806,6 +1831,48 @@ Continue?`;
             <button onClick={() => setShowAddCategory(false)} className="px-4 py-2 bg-[#eceef1] text-[#556067] rounded-lg hover:bg-[#d9e4ec] transition-all">Cancel</button>
           </div>
         )}
+
+        {pendingDeletes.length > 0 && (() => {
+          const nCats = pendingDeletes.filter(e => e.kind === 'category').length;
+          const nProdsInCats = pendingDeletes.filter(e => e.kind === 'category').reduce((s, e) => s + (e.data.products || []).length, 0);
+          const nProds = pendingDeletes.filter(e => e.kind === 'product').length;
+          const parts = [];
+          if (nCats) parts.push(`${nCats} categor${nCats === 1 ? 'y' : 'ies'} (${nProdsInCats} product${nProdsInCats === 1 ? '' : 's'})`);
+          if (nProds) parts.push(`${nProds} product${nProds === 1 ? '' : 's'}`);
+          const shown = pendingDeletes.slice(0, 6);
+          return (
+            <div className="mb-4 rounded-xl border border-[#f0c36d] bg-[#fff8e6] p-3">
+              <div className="flex items-start justify-between gap-3 flex-wrap">
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[#5c4300]">Deleted, not final yet: {parts.join(' and ')}</p>
+                  <p className="text-xs text-[#7a5c00] mt-0.5">They are removed for good when you click Save. Closing this page without saving brings them back.</p>
+                </div>
+                <button onClick={undoAll} className="px-3 py-1.5 rounded-full bg-[#5c4300] text-white text-xs font-semibold hover:brightness-110 transition-all flex-shrink-0">Undo all</button>
+              </div>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {shown.map(e => {
+                  const parentGone = e.kind === 'product' && !categories.some(c => c.id === e.catId);
+                  return (
+                    <span key={e.key} className="inline-flex items-center gap-2 bg-white border border-[#f0c36d] rounded-full pl-3 pr-1 py-1 text-xs text-[#191c1e]">
+                      <span className="max-w-[220px] truncate">
+                        {e.kind === 'category' ? `${e.data.name || 'Category'} · ${(e.data.products || []).length} products` : (e.data.name || 'Product')}
+                      </span>
+                      <button
+                        onClick={() => undoDelete(e.key)}
+                        disabled={parentGone}
+                        title={parentGone ? 'Restore its category first' : 'Put it back'}
+                        className="px-2 py-0.5 rounded-full bg-[#006d2f] text-white font-semibold disabled:opacity-40"
+                      >Undo</button>
+                    </span>
+                  );
+                })}
+                {pendingDeletes.length > shown.length && (
+                  <span className="text-xs text-[#7a5c00] self-center">+{pendingDeletes.length - shown.length} more</span>
+                )}
+              </div>
+            </div>
+          );
+        })()}
 
         {(selCats.size + selProds.size) > 0 && (
           <div className="sticky top-2 z-20 flex justify-center my-3">
