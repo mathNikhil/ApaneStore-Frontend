@@ -22,6 +22,9 @@ const renderInline = (text) => {
   return out;
 };
 
+// Same rule as the server: only /guide-img/<name>.png|jpg|webp
+const safeImg = (s) => (typeof s === 'string' && /^\/guide-img\/[a-z0-9-]+\.(png|jpg|webp)$/.test(s)) ? s : null;
+
 const GuidePage = () => {
   const { slug } = useParams();
   const [guide, setGuide] = useState(null);
@@ -72,6 +75,15 @@ const GuidePage = () => {
                   {(b.items || []).map((it, j) => <li key={j}>{renderInline(it)}</li>)}
                 </ul>
               );
+              if (b.type === 'img') {
+                const src = safeImg(b.src);
+                return src ? (
+                  <figure key={idx} className="my-6">
+                    <img src={src} alt={b.alt || ''} width={parseInt(b.w, 10) || 1500} height={parseInt(b.h, 10) || 900} loading="lazy" className="w-full h-auto rounded-xl border border-[#c8e8d2]" />
+                    {b.caption && <figcaption className="text-xs text-[#556067] mt-2">{b.caption}</figcaption>}
+                  </figure>
+                ) : null;
+              }
               if (b.type === 'cta') {
                 const href = safeHref(b.href || '/');
                 return href ? (
