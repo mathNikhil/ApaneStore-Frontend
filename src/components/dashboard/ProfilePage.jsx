@@ -44,7 +44,7 @@ const getSectionComponent = (key) => {
 };
 
 const ContactSupportLink = () => {
-  const [href, setHref] = React.useState('mailto:aapnaestore@gmail.com?subject=Support Request - AapnaEstore');
+  const [href, setHref] = React.useState('mailto:hello@aapnaestore.com?subject=Support Request - AapnaEstore');
 
   React.useEffect(() => {
     const token = sessionStorage.getItem('token');
@@ -71,7 +71,7 @@ const ContactSupportLink = () => {
           ].join('\n');
           const encodedBody = encodeURIComponent(bodyText);
           const encodedSubject = encodeURIComponent('Support Request - AapnaEstore');
-          const gmailUrl = 'https://mail.google.com/mail/?view=cm&to=aapnaestore@gmail.com&su=' + encodedSubject + '&body=' + encodedBody;
+          const gmailUrl = 'https://mail.google.com/mail/?view=cm&to=hello@aapnaestore.com&su=' + encodedSubject + '&body=' + encodedBody;
           setHref(gmailUrl);
         }
       }).catch(() => {});
