@@ -15,17 +15,17 @@ const PlatformSection = () => (
     <H>4. Store Review and Monitoring</H>
     <S>We may review store content and account activity when reasonably necessary for security, technical support, abuse prevention, complaint investigation, policy enforcement, or legal compliance. Review may be manual, automated, or triggered by a report.</S>
     <H>5. Reports and Notices</H>
-    <S>Reports may be submitted by email to aapnaestore@gmail.com. Please include:</S>
+    <S>Reports may be submitted by email to hello@aapnaestore.com. Please include:</S>
     <UL items={["Your name and contact details.", "The store URL or specific content location.", "A description of the issue and the legal or policy basis for the report.", "Supporting evidence (screenshots, URLs, order references).", "For intellectual property matters: evidence of rights and a good-faith declaration."]} />
     <H>6. Review and Action</H>
     <S>Depending on the circumstances and applicable law, we may: request further information; restrict content visibility; remove or disable access to content; unpublish a store; suspend or terminate an account; preserve records; notify affected parties; or refer matters to payment providers or authorities.</S>
     <S>Urgent action may be taken without prior notice for suspected fraud, illegal activity, malware, phishing, serious consumer harm, security threats, or legal requirements. For non-urgent complaints, we aim to acknowledge within 3 business days and communicate a decision within 15 business days.</S>
     <H>7. Repeat Violations</H>
-    <S>We maintain records of repeated or serious policy violations. Tenants with a pattern of violations may face permanent account termination. Tenants may appeal a decision by emailing aapnaestore@gmail.com with subject line "Policy Appeal" within 15 days of notification. Appeals will be reviewed within 15 business days.</S>
+    <S>We maintain records of repeated or serious policy violations. Tenants with a pattern of violations may face permanent account termination. Tenants may appeal a decision by emailing hello@aapnaestore.com with subject line "Policy Appeal" within 15 days of notification. Appeals will be reviewed within 15 business days.</S>
     <H>8. Preservation and Lawful Requests</H>
     <S>We may preserve relevant information and records where required by law, legal process, security needs, dispute resolution, fraud prevention, or a valid legal hold. We cooperate with courts and government authorities as required or permitted by applicable Indian law, including the Information Technology Act 2000.</S>
     <H>9. Customer Complaints About Tenant Stores</H>
-    <S>Customers should first contact the seller identified on the relevant storefront for product, delivery, quality, return, or refund matters. AapnaEstore may investigate matters indicating fraud, illegal activity, serious consumer harm, security concerns, or a breach of this Policy. Contact: aapnaestore@gmail.com.</S>
+    <S>Customers should first contact the seller identified on the relevant storefront for product, delivery, quality, return, or refund matters. AapnaEstore may investigate matters indicating fraud, illegal activity, serious consumer harm, security concerns, or a breach of this Policy. Contact: hello@aapnaestore.com.</S>
     <H>10. Policy Changes</H>
     <S>We may update this Policy as the Platform, applicable law, payment-provider requirements, and risk environment change. Material updates will be communicated by email to registered tenant accounts and/or by in-app notice. Continued use of the Platform after the effective date of a revised Policy constitutes acceptance of the revised Policy.</S>
   </div>

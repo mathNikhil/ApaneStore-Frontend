@@ -25,12 +25,12 @@ const PrivacySection = () => (
     <H>7. Retention, Deletion, and Export</H>
     <S>We retain information for as long as reasonably necessary for the purposes described in this Policy.</S>
     <UL items={["Tenant account and store data: retained for the duration of the subscription and for 90 days following account termination, after which it is deleted or anonymised, subject to legal holds.", "Server logs and technical data: retained for up to 30 days on a rolling basis.", "Billing and transaction records: retained for a minimum of 7 years as required under Indian accounting and tax law."]} />
-    <S>To request data export or deletion, email aapnaestore@gmail.com with your registered name, mobile number, and the specific request.</S>
+    <S>To request data export or deletion, email hello@aapnaestore.com with your registered name, mobile number, and the specific request.</S>
     <H>8. Security and Incidents</H>
     <S>We use reasonable technical and organisational safeguards, including JWT-based authentication, HTTPS/SSL via Nginx, PostgreSQL access controls, PM2 process isolation, and AWS infrastructure security. No online service can guarantee absolute security. Incident handling and notifications will be performed as required by applicable law.</S>
     <H>9. Rights and Privacy Contact</H>
-    <S>Requests relating to AapnaEstore account data may be sent to aapnaestore@gmail.com. Requests relating to a tenant's customers should be directed to the relevant tenant, whose contact details appear on the storefront.</S>
-    <S>Privacy contact: aapnaestore@gmail.com, +91 9818410640, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034.</S>
+    <S>Requests relating to AapnaEstore account data may be sent to hello@aapnaestore.com. Requests relating to a tenant's customers should be directed to the relevant tenant, whose contact details appear on the storefront.</S>
+    <S>Privacy contact: hello@aapnaestore.com, +91 9818410640, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034.</S>
     <H>10. Children and Changes</H>
     <S>AapnaEstore is intended for persons aged 18 years or older with legal capacity to use the service. We do not knowingly collect personal data from minors. We may update this Policy and will communicate material changes via email to registered tenant accounts and/or by prominently displaying a notice on the platform.</S>
   </div>

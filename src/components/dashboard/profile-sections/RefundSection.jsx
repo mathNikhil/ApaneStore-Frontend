@@ -20,11 +20,11 @@ const RefundSection = () => (
     <H>6. Non-Refundable Cases</H>
     <S>Except where a refund is required by law or expressly approved under this Policy, subscription fees are ordinarily non-refundable for voluntary cancellation, early store closure, unused subscription time, dissatisfaction with business outcomes, or suspension or termination resulting from a violation of the Terms & Conditions or Platform Policy. This does not remove any mandatory statutory right.</S>
     <H>7. How to Request a Refund</H>
-    <S>Send a written request to aapnaestore@gmail.com with the following information:</S>
+    <S>Send a written request to hello@aapnaestore.com with the following information:</S>
     <UL items={["Registered name and registered mobile number / email.", "Payment date and transaction or reference number (from your payment receipt).", "Reason for the refund request.", "Supporting evidence (e.g., screenshot of error, duplicate payment confirmation)."]} />
     <S>Requests should be made within 7 days of the payment date. This internal period does not restrict any statutory right that cannot legally be excluded.</S>
     <H>8. Processing</H>
-    <S>We will acknowledge refund requests within 3 business days and communicate our decision within 7 business days of receiving all required information. Approved refunds will normally be initiated within 5 business days and returned to the original payment method, subject to payment-provider and banking timelines (typically 5–10 working days). For escalation, email aapnaestore@gmail.com with subject line "Refund Escalation".</S>
+    <S>We will acknowledge refund requests within 3 business days and communicate our decision within 7 business days of receiving all required information. Approved refunds will normally be initiated within 5 business days and returned to the original payment method, subject to payment-provider and banking timelines (typically 5–10 working days). For escalation, email hello@aapnaestore.com with subject line "Refund Escalation".</S>
     <H>9. Tenant-Store Purchases</H>
     <S>For product quality, delivery, cancellation, return, or refund complaints relating to a purchase from a tenant store, contact the seller identified on the storefront and order confirmation. AapnaEstore may review reports involving fraud, illegal activity, serious consumer harm, platform abuse, security concerns, or violations of the Platform Policy.</S>
   </div>

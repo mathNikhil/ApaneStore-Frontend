@@ -27,7 +27,7 @@ const FAQS = [
     { q: "How do my customers log in?", a: "There is no need to create or remember a separate password. Simply select Continue with Google, choose your Gmail account, and you're logged in.It's quick, secure, and hassle-free." },
   ] },
   { group: "Support and policies", items: [
-    { q: "How do I contact support?", a: "Message us on WhatsApp at +91 98184 10640, Monday to Saturday, 9 AM to 6 PM, or email aapnaestore@gmail.com." },
+    { q: "How do I contact support?", a: "Message us on WhatsApp at +91 98184 10640, Monday to Saturday, 9 AM to 6 PM, or email hello@aapnaestore.com." },
     { q: "What is your refund policy?", a: "Refunds are governed by the terms and conditions described in our Refund Policy. Please review the Refund Policy page for information about eligibility, applicable conditions and the refund request process." },
     { q: "How do I ask for my data to be deleted?", a: " You can submit a request to delete your account and associated personal data through the Data Deletion Request page, accessible from the profile menu. Requests are handled in accordance with our applicable data retention and privacy policies.Use the Data Deletion Request page, linked at the bottom of the profile menu." },
   ] },
@@ -66,7 +66,7 @@ const FaqSection = () => (
         <h2 className="text-base font-bold text-[#111a14] mb-2">Still have a question?</h2>
         <p className="text-sm text-[#556b5c] mb-3">
           Message us on <a href="https://wa.me/919818410640" target="_blank" rel="noreferrer" className="text-[#006d2f] underline">WhatsApp</a>
-          {' '}or email <a href="mailto:aapnaestore@gmail.com" className="text-[#006d2f] underline">aapnaestore@gmail.com</a>.
+          {' '}or email <a href="mailto:hello@aapnaestore.com" className="text-[#006d2f] underline">hello@aapnaestore.com</a>.
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           {MORE_LINKS.map(([label, href]) => (

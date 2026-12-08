@@ -576,7 +576,7 @@ const AboutSection = () => (
             Talk to Us on WhatsApp
           </a>
         </div>
-        <p className="text-[11px] text-green-200">+91 98184 10640 · Mon–Sat 9 AM–6 PM · aapnaestore@gmail.com</p>
+        <p className="text-[11px] text-green-200">+91 98184 10640 · Mon–Sat 9 AM–6 PM · hello@aapnaestore.com</p>
       </div>
     </div>
 

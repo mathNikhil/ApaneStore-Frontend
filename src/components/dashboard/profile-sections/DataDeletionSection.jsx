@@ -41,7 +41,7 @@ const DataDeletionSection = () => {
 
       <p className="text-sm font-semibold text-[#191c1e] mt-2 mb-1">Direct Request</p>
       <ol className="list-decimal pl-5 space-y-2 text-sm text-[#556067] mb-4">
-        <li>Email us at <a href="mailto:aapnaestore@gmail.com" className="text-[#006d2f] underline">aapnaestore@gmail.com</a> with subject "Data Deletion Request" and your registered email or mobile number</li>
+        <li>Email us at <a href="mailto:hello@aapnaestore.com" className="text-[#006d2f] underline">hello@aapnaestore.com</a> with subject "Data Deletion Request" and your registered email or mobile number</li>
       </ol>
 
       <H>What Data We Delete</H>
@@ -57,7 +57,7 @@ const DataDeletionSection = () => {
       <S>As required by Indian law (GST, accounting regulations), we retain billing and transaction records for a minimum of 7 years. These records will be anonymized and not linked to your personal identity.</S>
 
       <H>Contact</H>
-      <S>For any questions about data deletion, contact us at <a href="mailto:aapnaestore@gmail.com" className="text-[#006d2f] underline">aapnaestore@gmail.com</a> or call +91 9818410640.</S>
+      <S>For any questions about data deletion, contact us at <a href="mailto:hello@aapnaestore.com" className="text-[#006d2f] underline">hello@aapnaestore.com</a> or call +91 9818410640.</S>
       <S>NIKHIL MATHUR, Karta — C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034.</S>
     </div>
   );

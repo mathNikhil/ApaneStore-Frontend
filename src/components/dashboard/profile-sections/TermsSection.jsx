@@ -11,7 +11,7 @@ const TermsSection = () => (
     <H>2. Definitions</H>
     <UL items={['"AapnaEstore" means the software platform operated by NIKHIL MATHUR HUF, accessible at aapnaestore.com.', '"Tenant" or "Store Owner" means a person or organisation using the platform to create and operate an online store.', '"Customer" means a person purchasing from or interacting with a tenant store.', '"Platform" means the website, software, infrastructure, APIs, store builder, storefront, admin panels, and related services.', '"Store" means a branded online storefront created by a Tenant using the Platform.']} />
     <H>3. Eligibility and Account</H>
-    <UL items={["You must be at least 18 years old or have legal capacity to enter a binding agreement under applicable Indian law.", "You must provide accurate and complete information during registration.", "You must have authority to operate the business or store you create on the Platform.", "You must maintain account security and promptly report suspected unauthorised access to aapnaestore@gmail.com.", "You are responsible for all activity conducted under your account."]} />
+    <UL items={["You must be at least 18 years old or have legal capacity to enter a binding agreement under applicable Indian law.", "You must provide accurate and complete information during registration.", "You must have authority to operate the business or store you create on the Platform.", "You must maintain account security and promptly report suspected unauthorised access to hello@aapnaestore.com.", "You are responsible for all activity conducted under your account."]} />
     <H>4. Tenant Responsibilities</H>
     <S>The Tenant is solely responsible for its store, products, services, pricing, descriptions, images, availability, customers, communications, orders, fulfilment, delivery, returns, refunds, cancellations, taxes, invoices, licences, permits, advertising, intellectual property, privacy notices, and regulatory compliance.</S>
     <S>The Tenant must provide accurate seller identity and contact information and ensure that required disclosures are visible on the storefront before customers make purchases.</S>
@@ -34,9 +34,9 @@ const TermsSection = () => (
     <H>12. Confidentiality</H>
     <S>Each party will protect non-public information received from the other party using reasonable care and use it only for the agreed purpose. This obligation survives termination of the agreement for a period of 3 years.</S>
     <H>13. Governing Law and Disputes</H>
-    <S>These Terms are governed by the laws of India. Before formal proceedings, the parties will attempt good-faith resolution by emailing aapnaestore@gmail.com. If unresolved within 30 days, disputes will be subject to the exclusive jurisdiction of the courts at New Delhi, India.</S>
+    <S>These Terms are governed by the laws of India. Before formal proceedings, the parties will attempt good-faith resolution by emailing hello@aapnaestore.com. If unresolved within 30 days, disputes will be subject to the exclusive jurisdiction of the courts at New Delhi, India.</S>
     <H>14. Changes and Notices</H>
-    <S>We may update these Terms at any time. Material changes will be communicated by email at least 15 days before taking effect. Legal notices must be sent to: NIKHIL MATHUR, Karta, NIKHIL MATHUR HUF, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034, and by email to aapnaestore@gmail.com.</S>
+    <S>We may update these Terms at any time. Material changes will be communicated by email at least 15 days before taking effect. Legal notices must be sent to: NIKHIL MATHUR, Karta, NIKHIL MATHUR HUF, C-143 Maharana Pratap Enclave, Pitampura, New Delhi – 110034, and by email to hello@aapnaestore.com.</S>
   </div>
 );
 export default TermsSection;
