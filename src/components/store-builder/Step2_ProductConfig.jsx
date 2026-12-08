@@ -1,4 +1,4 @@
-import AIAssistant from './AIAssistant';
+import AIWriteButton, { categoriesLabel } from './AIWriteButton';
 import * as XLSX from 'xlsx';
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
@@ -1242,7 +1242,6 @@ Continue?`;
 
   return (
     <>
-    <AIAssistant currentStep={2} brandData={brandData} productData={productData} />
     <StoreBuilderLayout 
       currentStep={2} 
       totalSteps={8} 
@@ -2897,6 +2896,16 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
             <div>
               <label className="font-label-md text-label-md text-[#3c4a3d] block uppercase tracking-wider text-xs mb-1">Tagline</label>
               <textarea value={bannerTagline} onChange={(e) => setBannerTagline(e.target.value)} placeholder="e.g. Fresh, Organic & Delivered" rows={2} className="w-full px-3 py-2 bg-white border border-[#bbcbb9] rounded-lg text-sm focus:outline-none focus:border-[#006d2f] resize-none" />
+              <AIWriteButton
+                type="banner_tagline"
+                label="Suggest banner text"
+                getInput={() => ({
+                  businessType: categoriesLabel(categories) || 'local',
+                  businessName: (brandData && brandData.brandName) || '',
+                  extraContext: categoriesLabel(categories, 4) ? `The store sells: ${categoriesLabel(categories, 4)}` : '',
+                })}
+                onPick={(text) => setBannerTagline(text)}
+              />
             </div>
             {/* Subtitle */}
             <div>

@@ -1,4 +1,4 @@
-import AIAssistant from './AIAssistant';
+import AIWriteButton, { categoriesLabel } from './AIWriteButton';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
@@ -168,9 +168,32 @@ const Step7_ProfileConfig = () => {
     { key: 'youtube', label: 'YouTube URL', icon: 'play_circle' },
   ];
 
+  // Facts the AI buttons write from: only what the tenant already entered.
+  const aiStoreName = (profile && profile.storeName) || (brandData && brandData.brandName) || '';
+  const aiCategories = (productData && productData.categories) || [];
+  const aiCats = categoriesLabel(aiCategories, 3);
+  const aiCity = ((profile && profile.storeCity) || '').trim();
+  const aiProductNames = aiCategories.flatMap((c) => (c.products || []).map((p) => String((p && p.name) || '').trim()).filter(Boolean));
+  const aiFacts = [
+    aiStoreName ? `Store: ${aiStoreName}` : '',
+    aiCats ? `Sells: ${categoriesLabel(aiCategories, 5)}` : '',
+    aiCity ? `Located in ${aiCity}` : '',
+    'Use only these facts. Do not invent history, awards, years in business or claims.',
+  ].filter(Boolean).join('. ');
+  const aiBase = () => ({ businessType: aiCats || 'local', businessName: aiStoreName, extraContext: aiFacts });
+  const aiFallbackTitle = () => aiStoreName ? [`${aiStoreName}${aiCats ? ` - ${aiCats}` : ''}${aiCity ? ` in ${aiCity}` : ''}`.slice(0, 60)] : [];
+  const aiFallbackDesc = () => aiStoreName ? [`Shop ${aiCats || 'products'} from ${aiStoreName}${aiCity ? ` in ${aiCity}` : ''}. ${aiProductNames.length} item${aiProductNames.length === 1 ? '' : 's'} available to order online.`.slice(0, 160)] : [];
+  const aiFallbackKeywords = () => {
+    const names = aiCategories.map((c) => String((c && c.name) || '').trim().toLowerCase()).filter(Boolean);
+    const list = [...names, ...aiProductNames.slice(0, 6).map((n) => n.toLowerCase()),
+      ...(aiCity ? names.slice(0, 3).map((n) => `${n} ${aiCity.toLowerCase()}`) : []),
+      aiStoreName.toLowerCase()].filter(Boolean);
+    const uniq = Array.from(new Set(list)).slice(0, 15);
+    return uniq.length ? [uniq.join(', ')] : [];
+  };
+
   return (
     <>
-    <AIAssistant currentStep={7} brandData={brandData} />
     <StoreBuilderLayout
       currentStep={7}
       totalSteps={8}
@@ -318,6 +341,8 @@ const Step7_ProfileConfig = () => {
           <textarea id="field-aboutUs" value={profile.aboutUs} onChange={function(e) { handleChange('aboutUs', e.target.value); }}
             className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
             rows="4" />
+          <AIWriteButton type="about_us" label="Write About Us" getInput={aiBase}
+            onPick={function(t) { handleChange('aboutUs', t); }} />
         </div>
 
         {/* Return Policy */}
@@ -327,6 +352,9 @@ const Step7_ProfileConfig = () => {
             className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
             rows="3" placeholder="e.g. We accept returns within 7 days of delivery. Items must be unused and in original packaging..." />
           <p className="text-xs text-[#556067]">If filled, customers will see this on your store profile page.</p>
+          <AIWriteButton type="return_policy" label="Write policy" getInput={aiBase}
+            note="Make sure these terms are what you will really offer."
+            onPick={function(t) { handleChange('returnPolicy', t); }} />
         </div>
 
         {/* Shipping Info */}
@@ -336,6 +364,9 @@ const Step7_ProfileConfig = () => {
             className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
             rows="3" placeholder="e.g. We ship within 2-3 business days. Free shipping on orders above ₹500..." />
           <p className="text-xs text-[#556067]">If filled, customers will see this on your store profile page.</p>
+          <AIWriteButton type="shipping_info" label="Write shipping info" getInput={aiBase}
+            note="Make sure the delivery times and charges are what you will really offer."
+            onPick={function(t) { handleChange('shippingInfo', t); }} />
         </div>
       </Card>
 
@@ -390,6 +421,8 @@ const Step7_ProfileConfig = () => {
               placeholder={`${profile.storeName || 'Your Store'} - Shop Online`}
             />
             <p className="text-xs text-[#8e9eab]">{(profile.seoTitle || '').length}/60 characters</p>
+            <AIWriteButton type="seo_title" label="Suggest titles" getInput={aiBase} fallback={aiFallbackTitle}
+              onPick={function(t) { handleChange('seoTitle', t.slice(0, 60)); }} />
           </div>
 
           <div className="space-y-1">
@@ -405,6 +438,8 @@ const Step7_ProfileConfig = () => {
               placeholder="Describe your store in 1-2 sentences. What do you sell? Where are you located?"
             />
             <p className="text-xs text-[#8e9eab]">{(profile.seoDescription || '').length}/160 characters</p>
+            <AIWriteButton type="meta_description" label="Suggest descriptions" getInput={aiBase} fallback={aiFallbackDesc}
+              onPick={function(t) { handleChange('seoDescription', t.slice(0, 160)); }} />
           </div>
 
           <div className="space-y-1">
@@ -417,6 +452,8 @@ const Step7_ProfileConfig = () => {
               placeholder="e.g. ethnic wear, kurti, delhi fashion, handmade jewellery"
             />
             <p className="text-xs text-[#556067]">Add words your customers search for on Google</p>
+            <AIWriteButton type="keywords" label="Suggest keywords" getInput={aiBase} fallback={aiFallbackKeywords}
+              onPick={function(t) { handleChange('seoKeywords', t); }} />
           </div>
 
           <div className="space-y-2 pt-4 border-t border-[#e0e3e6]">

@@ -1,4 +1,4 @@
-import AIAssistant from './AIAssistant';
+import AIWriteButton from './AIWriteButton';
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -764,7 +764,6 @@ const Step1_BrandSetup = () => {
 
   return (
     <>
-    <AIAssistant currentStep={1} brandData={formData} />
     <StoreBuilderLayout
       currentStep={1}
       totalSteps={8}
@@ -815,12 +814,28 @@ const Step1_BrandSetup = () => {
           <p className="text-red-500 text-xs mt-1">{validationError}</p>
         )}
         <p className="text-xs text-gray-400">This will be your store name and is required to continue.</p>
+        <AIWriteButton
+          type="store_name"
+          label="Suggest names"
+          askLabel="What do you sell?"
+          askPlaceholder="e.g. women's kurtis, homemade snacks, salon services"
+          getInput={(ask) => ({ businessType: ask, extraContext: `The store sells: ${ask}` })}
+          onPick={(text) => handleChange({ target: { name: 'brandName', value: text } })}
+        />
       </div>
 
       {/* Store Tagline */}
       <div className="space-y-4 mb-6">
         <label className="font-label-md text-label-md text-[#3c4a3d] uppercase tracking-wider text-xs">Store Tagline</label>
         <Input name="tagline" value={formData.tagline} onChange={handleChange} placeholder="Enter tagline" className="bg-white border border-[#bbcbb9] rounded-lg" />
+        <AIWriteButton
+          type="tagline"
+          label="Suggest taglines"
+          askLabel="What do you sell?"
+          askPlaceholder="e.g. women's kurtis, homemade snacks, salon services"
+          getInput={(ask) => ({ businessType: ask, businessName: formData.brandName || '', extraContext: `The store sells: ${ask}` })}
+          onPick={(text) => handleChange({ target: { name: 'tagline', value: text } })}
+        />
       </div>
 
       {/* Logo Upload */}
