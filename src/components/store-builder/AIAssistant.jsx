@@ -58,7 +58,7 @@ const AIAssistant = ({ currentStep, brandData }) => {
     try {
       const res = await fetch(`${API}/api/ai/generate`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token') || ''}` },
         body: JSON.stringify({
           type: selectedType,
           businessType: tenantContext.businessType || businessType,
