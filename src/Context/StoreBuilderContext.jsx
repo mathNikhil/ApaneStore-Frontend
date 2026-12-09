@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useRef } from 'react';
+import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import axios from 'axios';
 
 const StoreBuilderContext = createContext();
@@ -227,6 +227,17 @@ export const StoreBuilderProvider = ({ children }) => {
 
     // ✅ Ready state
     const [ready, setReady] = useState(true);
+    // Bumped when a background refresh replaces cached data, so the open step
+    // re-reads it. See loadStore().
+    const [dataVersion, setDataVersion] = useState(0);
+    const touchedRef = useRef(false);
+    const loadTokenRef = useRef(0);
+    useEffect(() => {
+        const mark = () => { touchedRef.current = true; };
+        const evts = ['input', 'change', 'keydown', 'pointerdown'];
+        evts.forEach((e) => document.addEventListener(e, mark, true));
+        return () => evts.forEach((e) => document.removeEventListener(e, mark, true));
+    }, []);
 
     // ✅ These are the functions components will use
     const updateBrandData = (data) => {
@@ -561,6 +572,8 @@ export const StoreBuilderProvider = ({ children }) => {
             }
             // ─────────────────────────────────────────────────────────────────────
 
+            refreshStoreCache(effectiveStoreId || response.data?.data?.id);
+
             return { success: true, data: response.data };
 
         } catch (error) {
@@ -580,175 +593,229 @@ export const StoreBuilderProvider = ({ children }) => {
         }
     };
 
+    // ── Device cache for the builder ─────────────────────────────────────────
+    // The last saved copy of each store is kept on this device so the builder
+    // opens at once on a slow connection, then quietly checks the server.
+    // Keyed by login token + store, so accounts never mix.
+    const storeCacheKey = (storeId) => {
+        const t = localStorage.getItem('token') || '';
+        return t ? `sb_store_v1_${t.slice(-16)}_${storeId}` : null;
+    };
+    const readStoreCache = (storeId) => {
+        try {
+            const k = storeCacheKey(storeId);
+            const raw = k && localStorage.getItem(k);
+            const v = raw ? JSON.parse(raw) : null;
+            return v && v.store && v.store.config ? v : null;
+        } catch (e) { return null; }
+    };
+    const writeStoreCache = (storeId, store) => {
+        try {
+            const k = storeCacheKey(storeId);
+            if (k) localStorage.setItem(k, JSON.stringify({ store, ts: Date.now() }));
+        } catch (e) { /* full or blocked: just skip the cache */ }
+    };
+    const fetchStoreFromServer = async (storeId) => {
+        const token = localStorage.getItem('token');
+        const response = await axios.get(`${API_URL}/api/stores/${storeId}`, {
+            headers: { 'Authorization': `Bearer ${token}` },
+        });
+        return response.data?.data || null;
+    };
+    // After a save, re-read what the server now holds and keep that copy, so
+    // the cache is always exactly what was saved (never a guess).
+    const refreshStoreCache = async (storeId) => {
+        if (!storeId) return;
+        try {
+            const fresh = await fetchStoreFromServer(storeId);
+            if (fresh) writeStoreCache(storeId, fresh);
+        } catch (e) { /* cache refresh is best effort */ }
+    };
+
+    // Put a store (from cache or server) into builder state.
+    // revalidate=true: a background refresh, so don't touch step / ready.
+    const applyStore = (store, storeId, revalidate = false) => {
+        const config = store.config || {};
+
+            // ✅ Reset ALL state to defaults before loading new store
+            // This prevents data from previous store leaking into new store
+            setBrandData({});
+            setProductData({ categories: [], banner: {} });
+            setPendingDeletes([]);
+            inventoryRetryRef.current = [];
+            setCartData({ enableDineIn: false, dineInLabel: 'Dine In', freeDelivery: false, freeDeliveryThreshold: 0, deliveryCharge: 0, showProgressBar: true, showDeliveryMessage: true, enableGST: true, gstRate: 0, tabName: 'Cart', taxLabel: 'GST', showGSTBreakdownCart: true, showGSTBreakdownCheckout: true, gstNumber: '', deliveryZones: [], dineInLocations: [] });
+            setPaymentData({ codEnabled: false, upiEnabled: false, cardEnabled: false, netBankingEnabled: false, upiId: '', upiAppName: '', showQRCode: true, showUPIId: true, defaultPayment: 'cod' });
+            setAddressData({});
+            setOrderData({});
+            setProfileData({});
+            setReturnData({});
+            setReviewData(DEFAULT_REVIEW_DATA);
+
+            // ✅ Set store ID
+            setCurrentStoreId(storeId);
+            if (store.store_type) setStoreType(store.store_type);
+            setCurrentSubdomain(store.subdomain || null);
+            setStoreStatus(store.status || null);
+            setCurrentSubdomain(store.subdomain || null);
+            setStoreStatus(store.status || null);
+            
+            // ✅ FIXED: Check for both tenant_id and tenantId
+            if (store.tenant_id || store.tenantId) {
+                const foundTenantId = store.tenant_id || store.tenantId;
+                setTenantId(foundTenantId);
+                console.log('✅ Tenant ID from store:', foundTenantId);
+            } else {
+                // Try to get from user
+                const userTenantId = getTenantIdFromUser();
+                if (userTenantId) {
+                    setTenantId(userTenantId);
+                    console.log('✅ Tenant ID from user:', userTenantId);
+                }
+            }
+            
+            // Populate Brand Data
+            if (config.brand?.storeName) {
+                // ✅ Migrate old-shape saved brandColors (font/tertiary/element)
+                // to the new schema, same as Step1_BrandSetup.jsx's
+                // normalizeBrandColors — so stores saved before this color
+                // system change don't lose their saved header color or
+                // silently reset to defaults.
+                const savedColors = config.brand.brandColors || {};
+                const defaultColors = {
+                    primary: '#25D366',
+                    secondary: '#E0E3E6',
+                    background: '#FFFFFF',
+                    button: '#25D366',
+                    buttonLabel: '#005523',
+                    fontHeader: '#191C1E',
+                    fontBody: '#556067',
+                };
+                setBrandData({
+                    brandName: config.brand.storeName || '',
+                    tagline: config.brand.tagline || '',
+                    logoUrl: config.brand.logoUrl || null,
+                    bannerUrl: config.brand.bannerUrl || null,
+                    logoPublicId: null,
+                    bannerPublicId: null,
+                    brandColors: {
+                        ...defaultColors,
+                        ...savedColors,
+                        fontHeader: savedColors.fontHeader || savedColors.font || defaultColors.fontHeader,
+                    },
+                    headingFont: config.brand.fonts?.body || config.brand.fonts?.heading || 'Inter',
+                    bodyFont: config.brand.fonts?.body || 'Inter',
+                    baseFontSize: config.brand.baseFontSize || '16px',
+                    navTabs: config.brand.navTabs || null,
+                });
+            }
+            
+            // Populate Product Data
+            if (config.products) {
+                setProductData({ 
+                    categories: sanitizeCategories(config.products.categories || []),
+                    banner: config.products.banner || {},
+                    enableImageZoom: config.products.enableImageZoom !== false,
+                    categoryImageShape: config.products.categoryImageShape || 'circle',
+                    categoryImageSize: config.products.categoryImageSize || 'S',
+                    listingLayout: config.products.listingLayout || 'classic',
+                    autoSlideProductImages: config.products.autoSlideProductImages || false,
+                    addToCartLabel: config.products.addToCartLabel || 'Add to Cart',
+                });
+            }
+            
+            // Populate Cart Data — reset first to avoid mixing with previous store
+            if (config.cart) {
+                setCartData(prev => ({ ...prev, ...config.cart, deliveryZones: config.cart.deliveryZones || [], dineInLocations: config.cart.dineInLocations || [] }));
+            }
+            
+            // Populate Payment Data
+            if (config.payment) {
+                setPaymentData(prev => ({ ...prev, ...config.payment }));
+            }
+            
+            // Populate Address Data
+            if (config.address) {
+                setAddressData(prev => ({ ...prev, ...config.address }));
+            }
+            
+            // Populate Order Data
+            if (config.order) {
+                setOrderData(prev => ({ ...prev, ...config.order }));
+            }
+            
+            // Populate Profile Data — reset first to avoid mixing with previous store
+            if (config.profile) {
+                setProfileData(config.profile);
+            }
+            
+            // Populate Return Data
+            if (config.return) {
+                setReturnData(prev => ({ ...prev, ...config.return }));
+            }
+
+            // Populate Review Data
+            if (config.reviews) {
+                setReviewData({ ...DEFAULT_REVIEW_DATA, ...config.reviews });
+            }
+
+            // Populate booking settings (service stores)
+            if (config.booking) {
+                setProductData(prev => ({ ...prev, bookingSettings: config.booking }));
+            }
+
+            // Populate Images
+            if (config.images) {
+                setUploadedImages(prev => ({ ...prev, ...config.images }));
+            }
+            
+
+        if (!revalidate) {
+            const lastStep = store.last_builder_step || 1;
+            setCurrentStep(lastStep);
+            setReady(true);
+        }
+    };
+
     // ✅ LOAD STORE
     const loadStore = async (storeId) => {
+        const myToken = ++loadTokenRef.current;
+        touchedRef.current = false;
         try {
             const token = localStorage.getItem('token');
-            
+
             if (!token) {
                 console.error('❌ No token found');
                 return { success: false, error: 'Not authenticated' };
             }
 
-            console.log('📡 Loading store:', storeId);
+            // Fast path: show the last saved copy now, check the server behind it.
+            const cached = readStoreCache(storeId);
+            if (cached) {
+                applyStore(cached.store, storeId);
+                (async () => {
+                    try {
+                        const fresh = await fetchStoreFromServer(storeId);
+                        if (!fresh) return;
+                        writeStoreCache(storeId, fresh);
+                        if (myToken !== loadTokenRef.current) return; // a different store was opened meanwhile
+                        const changed = JSON.stringify(fresh.config || {}) !== JSON.stringify(cached.store.config || {})
+                            || fresh.status !== cached.store.status
+                            || fresh.subdomain !== cached.store.subdomain;
+                        // Only swap in newer server data if the tenant hasn't started
+                        // editing; never overwrite work in progress.
+                        if (changed && !touchedRef.current) {
+                            applyStore(fresh, storeId, true);
+                            setDataVersion((v) => v + 1);
+                        }
+                    } catch (e) { /* offline or slow: keep showing the cached copy */ }
+                })();
+                return { success: true, data: cached.store, cached: true };
+            }
 
-            const response = await axios.get(
-                `${API_URL}/api/stores/${storeId}`,
-                {
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                    }
-                }
-            );
-
-            console.log('📡 Store response:', response.data);
-
-            if (response.data?.data) {
-                const store = response.data.data;
-                const config = store.config || {};
-                
-                console.log('📡 Store config:', config);
-
-                // ✅ Reset ALL state to defaults before loading new store
-                // This prevents data from previous store leaking into new store
-                setBrandData({});
-                setProductData({ categories: [], banner: {} });
-                setPendingDeletes([]);
-                inventoryRetryRef.current = [];
-                setCartData({ enableDineIn: false, dineInLabel: 'Dine In', freeDelivery: false, freeDeliveryThreshold: 0, deliveryCharge: 0, showProgressBar: true, showDeliveryMessage: true, enableGST: true, gstRate: 0, tabName: 'Cart', taxLabel: 'GST', showGSTBreakdownCart: true, showGSTBreakdownCheckout: true, gstNumber: '', deliveryZones: [], dineInLocations: [] });
-                setPaymentData({ codEnabled: false, upiEnabled: false, cardEnabled: false, netBankingEnabled: false, upiId: '', upiAppName: '', showQRCode: true, showUPIId: true, defaultPayment: 'cod' });
-                setAddressData({});
-                setOrderData({});
-                setProfileData({});
-                setReturnData({});
-                setReviewData(DEFAULT_REVIEW_DATA);
-
-                // ✅ Set store ID
-                setCurrentStoreId(storeId);
-                if (store.store_type) setStoreType(store.store_type);
-                setCurrentSubdomain(store.subdomain || null);
-                setStoreStatus(store.status || null);
-                setCurrentSubdomain(store.subdomain || null);
-                setStoreStatus(store.status || null);
-                
-                // ✅ FIXED: Check for both tenant_id and tenantId
-                if (store.tenant_id || store.tenantId) {
-                    const foundTenantId = store.tenant_id || store.tenantId;
-                    setTenantId(foundTenantId);
-                    console.log('✅ Tenant ID from store:', foundTenantId);
-                } else {
-                    // Try to get from user
-                    const userTenantId = getTenantIdFromUser();
-                    if (userTenantId) {
-                        setTenantId(userTenantId);
-                        console.log('✅ Tenant ID from user:', userTenantId);
-                    }
-                }
-                
-                // Populate Brand Data
-                if (config.brand?.storeName) {
-                    // ✅ Migrate old-shape saved brandColors (font/tertiary/element)
-                    // to the new schema, same as Step1_BrandSetup.jsx's
-                    // normalizeBrandColors — so stores saved before this color
-                    // system change don't lose their saved header color or
-                    // silently reset to defaults.
-                    const savedColors = config.brand.brandColors || {};
-                    const defaultColors = {
-                        primary: '#25D366',
-                        secondary: '#E0E3E6',
-                        background: '#FFFFFF',
-                        button: '#25D366',
-                        buttonLabel: '#005523',
-                        fontHeader: '#191C1E',
-                        fontBody: '#556067',
-                    };
-                    setBrandData({
-                        brandName: config.brand.storeName || '',
-                        tagline: config.brand.tagline || '',
-                        logoUrl: config.brand.logoUrl || null,
-                        bannerUrl: config.brand.bannerUrl || null,
-                        logoPublicId: null,
-                        bannerPublicId: null,
-                        brandColors: {
-                            ...defaultColors,
-                            ...savedColors,
-                            fontHeader: savedColors.fontHeader || savedColors.font || defaultColors.fontHeader,
-                        },
-                        headingFont: config.brand.fonts?.body || config.brand.fonts?.heading || 'Inter',
-                        bodyFont: config.brand.fonts?.body || 'Inter',
-                        baseFontSize: config.brand.baseFontSize || '16px',
-                        navTabs: config.brand.navTabs || null,
-                    });
-                }
-                
-                // Populate Product Data
-                if (config.products) {
-                    setProductData({ 
-                        categories: sanitizeCategories(config.products.categories || []),
-                        banner: config.products.banner || {},
-                        enableImageZoom: config.products.enableImageZoom !== false,
-                        categoryImageShape: config.products.categoryImageShape || 'circle',
-                        categoryImageSize: config.products.categoryImageSize || 'S',
-                        listingLayout: config.products.listingLayout || 'classic',
-                        autoSlideProductImages: config.products.autoSlideProductImages || false,
-                        addToCartLabel: config.products.addToCartLabel || 'Add to Cart',
-                    });
-                }
-                
-                // Populate Cart Data — reset first to avoid mixing with previous store
-                if (config.cart) {
-                    setCartData(prev => ({ ...prev, ...config.cart, deliveryZones: config.cart.deliveryZones || [], dineInLocations: config.cart.dineInLocations || [] }));
-                }
-                
-                // Populate Payment Data
-                if (config.payment) {
-                    setPaymentData(prev => ({ ...prev, ...config.payment }));
-                }
-                
-                // Populate Address Data
-                if (config.address) {
-                    setAddressData(prev => ({ ...prev, ...config.address }));
-                }
-                
-                // Populate Order Data
-                if (config.order) {
-                    setOrderData(prev => ({ ...prev, ...config.order }));
-                }
-                
-                // Populate Profile Data — reset first to avoid mixing with previous store
-                if (config.profile) {
-                    setProfileData(config.profile);
-                }
-                
-                // Populate Return Data
-                if (config.return) {
-                    setReturnData(prev => ({ ...prev, ...config.return }));
-                }
-
-                // Populate Review Data
-                if (config.reviews) {
-                    setReviewData({ ...DEFAULT_REVIEW_DATA, ...config.reviews });
-                }
-
-                // Populate booking settings (service stores)
-                if (config.booking) {
-                    setProductData(prev => ({ ...prev, bookingSettings: config.booking }));
-                }
-
-                // Populate Images
-                if (config.images) {
-                    setUploadedImages(prev => ({ ...prev, ...config.images }));
-                }
-                
-                // Set current step
-                const lastStep = store.last_builder_step || 1;
-                setCurrentStep(lastStep);
-                setReady(true);
-                
-                console.log('✅ Store loaded successfully:', store);
-                console.log('📌 Tenant ID:', tenantId);
-                console.log('📌 Store ID:', storeId);
-                console.log('📌 Last step:', lastStep);
+            const store = await fetchStoreFromServer(storeId);
+            if (store) {
+                writeStoreCache(storeId, store);
+                applyStore(store, storeId);
                 return { success: true, data: store };
             }
 
@@ -757,9 +824,9 @@ export const StoreBuilderProvider = ({ children }) => {
         } catch (error) {
             console.error('❌ Load store error:', error);
             setReady(true);
-            return { 
-                success: false, 
-                error: error.response?.data?.error || error.message || 'Failed to load store' 
+            return {
+                success: false,
+                error: error.response?.data?.error || error.message || 'Failed to load store'
             };
         }
     };
@@ -795,6 +862,7 @@ export const StoreBuilderProvider = ({ children }) => {
         tenantId,          // ✅ NEW: Expose tenantId
         currentStep,
         ready,
+        dataVersion,
         // Setter functions
         setBrandData,
         setProductData,

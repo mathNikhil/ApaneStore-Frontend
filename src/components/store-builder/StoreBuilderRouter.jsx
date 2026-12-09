@@ -26,7 +26,7 @@ import PublishAlreadyLive from '../publish-flow/PublishAlreadyLive';
 const StoreBuilderRouter = () => {
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const { loadStore, startNewStore, currentStoreId, ready } = useStoreBuilder();
+    const { loadStore, startNewStore, currentStoreId, ready, dataVersion } = useStoreBuilder();
     
     const storeId = searchParams.get('storeId');
     const isNew = searchParams.get('new') === 'true';
@@ -58,6 +58,8 @@ const StoreBuilderRouter = () => {
 
     return (
         <BuilderPreviewProvider>
+        {/* dataVersion changes only when newer server data replaces the cached copy, so the open step re-reads it */}
+        <React.Fragment key={dataVersion}>
         <Routes>
             <Route path="/" element={<Navigate to="/store-builder/step/1" replace />} />
             <Route path="/step/1" element={<Step1_BrandSetup />} />
@@ -83,6 +85,7 @@ const StoreBuilderRouter = () => {
             </Route>
             <Route path="*" element={<Navigate to="/store-builder/step/1" replace />} />
         </Routes>
+        </React.Fragment>
         </BuilderPreviewProvider>
     );
 };
