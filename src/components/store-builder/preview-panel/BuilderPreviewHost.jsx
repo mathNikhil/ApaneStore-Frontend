@@ -8,7 +8,6 @@ import { showError } from '../../../utils/toast';
 import StorefrontApp from '../Preview/StorefrontApp';
 import PreviewDeviceToggle from '../Preview/PreviewDeviceToggle';
 import PreviewWireframe from './PreviewWireframe';
-import PreviewIframe from './PreviewIframe';
 import { useBuilderData } from './useBuilderData';
 
 // ---------------------------------------------------------------------------
@@ -72,6 +71,14 @@ const useIsDesktop = () => {
     }, []);
     return matches;
 };
+
+// Tailwind's md:/sm: rules follow the browser width, not the phone box. In the
+// phone view we force the small-screen versions of the few that matter.
+const PHONE_CSS = `
+.sb-phone aside.hidden.md\\:block{display:none!important}
+.sb-phone .md\\:hidden{display:block!important}
+.sb-phone .md\\:flex{display:block!important}
+`;
 
 const FULL_WIDTHS = { desktop: '1200px', tablet: '768px', mobile: '400px' };
 
@@ -153,7 +160,14 @@ const PreviewStage = () => {
             {toolbar}
             <div className={outerCls}>
                 <div className={innerCls} style={innerStyle}>
-                    <PreviewIframe>{store}</PreviewIframe>
+                    <style>{PHONE_CSS}</style>
+                    {/* transform makes position:fixed children (tabs, popups) belong to this box, not the browser window */}
+                    <div
+                        className={effectiveDevice === 'mobile' ? 'sb-phone' : undefined}
+                        style={{ width: '100%', height: '100%', transform: 'translateZ(0)', overflow: 'hidden' }}
+                    >
+                        {store}
+                    </div>
                 </div>
             </div>
         </div>
