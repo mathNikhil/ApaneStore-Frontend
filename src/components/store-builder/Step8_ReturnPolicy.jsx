@@ -78,7 +78,23 @@ const Step8_ReturnPolicy = () => {
         { hours: 72, label: '3 days' },
         { hours: 168, label: '7 days' },
     ];
-    const criteriaIdeas = ['Material', 'Design', 'Size / Fit', 'Quality', 'Packaging', 'Value for money'];
+    // Starting ideas by kind of business. The tenant can always type their own instead.
+    const industryIdeas = {
+        'General': ['Quality', 'Value for money', 'Packaging', 'Delivery speed', 'Looks as shown'],
+        'Fashion & clothing': ['Fabric', 'Fit', 'Stitching', 'Colour as shown', 'Comfort', 'Value for money'],
+        'Footwear & bags': ['Comfort', 'Sole / zip quality', 'Size / Fit', 'Durability', 'Design'],
+        'Jewellery': ['Finish', 'Design', 'Packaging', 'Look as shown', 'Value for money'],
+        'Beauty & personal care': ['Fragrance', 'Skin feel', 'Results', 'Packaging', 'Value for money'],
+        'Grocery & food': ['Freshness', 'Taste', 'Quantity', 'Packaging', 'Value for money'],
+        'Electronics & gadgets': ['Performance', 'Build quality', 'Battery', 'Ease of use', 'Value for money'],
+        'Home & furniture': ['Material', 'Build quality', 'Looks as shown', 'Ease of assembly', 'Value for money'],
+        'Books & stationery': ['Print quality', 'Content', 'Packaging', 'Value for money'],
+        'Toys & kids': ['Safety', 'Fun factor', 'Quality', 'Value for money'],
+        'Services & bookings': ['Punctuality', 'Behaviour', 'Skill', 'Cleanliness', 'Value for money'],
+    };
+    const [industry, setIndustry] = React.useState('General');
+    const [customLabel, setCustomLabel] = React.useState('');
+    const criteriaIdeas = industryIdeas[industry] || industryIdeas.General;
     const setCriteria = (list) => updateReviewData({ criteria: list.slice(0, 3) });
     const addCriterion = (label) => {
         const clean = (label || '').trim().slice(0, 30);
@@ -86,6 +102,7 @@ const Step8_ReturnPolicy = () => {
         if (reviewCriteria.some((c) => c.toLowerCase() === clean.toLowerCase())) return;
         setCriteria([...reviewCriteria, clean]);
     };
+    const addCustom = () => { addCriterion(customLabel); setCustomLabel(''); };
 
     const windowDays = [7, 14, 21, 30, 45, 60];
     const feePercentages = [0, 5, 10, 15, 20, 25];
@@ -343,7 +360,30 @@ const Step8_ReturnPolicy = () => {
                         ))}
 
                         {reviewCriteria.length < 3 && (
-                            <div className="flex flex-wrap gap-2 mt-2">
+                            <div className="mt-2">
+                              <div className="flex flex-col sm:flex-row gap-2 mb-3">
+                                <input
+                                    type="text"
+                                    value={customLabel}
+                                    maxLength={30}
+                                    placeholder="Type your own, e.g. Fragrance, Stitching, Freshness"
+                                    onChange={(e) => setCustomLabel(e.target.value)}
+                                    onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addCustom(); } }}
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                                />
+                                <button type="button" onClick={addCustom} disabled={!customLabel.trim()}
+                                    className="px-4 py-2 rounded-lg bg-[#006d2f] text-white text-sm font-semibold disabled:opacity-40">
+                                    Add
+                                </button>
+                              </div>
+                              <div className="flex items-center gap-2 mb-2">
+                                <span className="text-xs text-gray-500">Ideas for</span>
+                                <select value={industry} onChange={(e) => setIndustry(e.target.value)}
+                                    className="px-2 py-1 border border-gray-300 rounded-lg text-xs bg-white">
+                                    {Object.keys(industryIdeas).map((k) => <option key={k} value={k}>{k}</option>)}
+                                </select>
+                              </div>
+                            <div className="flex flex-wrap gap-2">
                                 {criteriaIdeas
                                     .filter((idea) => !reviewCriteria.some((c) => c.toLowerCase() === idea.toLowerCase()))
                                     .map((idea) => (
@@ -356,6 +396,7 @@ const Step8_ReturnPolicy = () => {
                                             + {idea}
                                         </button>
                                     ))}
+                            </div>
                             </div>
                         )}
                     </div>
