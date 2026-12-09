@@ -6,7 +6,7 @@ const ICON = { done: 'check_circle', partial: 'timelapse', todo: 'radio_button_u
 const ICON_COLOR = { done: '#006d2f', partial: '#d99a00', todo: '#8e9eab' };
 
 // Step 7: whole-store meter with a checklist. Updates live as the tenant types.
-export function SeoHealthMeter({ profile, productData, storeType, onGoToProducts }) {
+export function SeoHealthMeter({ profile, productData, storeType, onGoToProducts, onFixField }) {
   const [showAll, setShowAll] = useState(false);
   const r = scoreStore(profile, productData, storeType);
   const color = scoreColor(r.score);
@@ -14,11 +14,16 @@ export function SeoHealthMeter({ profile, productData, storeType, onGoToProducts
 
   const goTo = (c) => {
     if (c.fieldId) {
-      const el = document.getElementById(c.fieldId);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (_) {} }, 350);
-      }
+      // Step 7 has tabs: let it open the right tab first, then find the field.
+      if (onFixField) onFixField(c.fieldId);
+      const find = () => {
+        const el = document.getElementById(c.fieldId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (_) {} }, 350);
+        }
+      };
+      if (onFixField) setTimeout(find, 120); else find();
     } else if (c.goTo === 'products' && onGoToProducts) {
       onGoToProducts();
     }
