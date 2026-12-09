@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
 import PreviewDeviceToggle from './Preview/PreviewDeviceToggle';
 import StorefrontApp from './Preview/StorefrontApp';
+import { useBuilderData } from './preview-panel/useBuilderData';
 
 const FinalStorePreview = () => {
     const navigate = useNavigate();
@@ -26,66 +27,9 @@ const FinalStorePreview = () => {
         storeType,
     } = useStoreBuilder();
 
-    // ✅ Build complete builderData object - THIS IS THE ONLY PLACE DATA IS MAPPED
-    const getAllBuilderData = () => {
-        return {
-            brand: {
-                brandName: brandData.brandName || '',
-                tagline: brandData.tagline || '',
-                logo: brandData.logoUrl || null,
-                banner: brandData.bannerUrl || null,
-                colors: brandData.brandColors || {
-                    primary: '#25D366',
-                    secondary: '#111B21',
-                    tertiary: '#008069',
-                    element: '#F0F2F5',
-                    background: '#FFFFFF',
-                    button: '#25D366',
-                    buttonLabel: '#005523',
-                    font: '#191C1E',
-                },
-                fonts: {
-                    heading: brandData.bodyFont || brandData.headingFont || 'Inter',
-                    body: brandData.bodyFont || 'Inter',
-                },
-                baseFontSize: brandData.baseFontSize || '16px',
-                navTabs: brandData.navTabs || null,
-            },
-            products: {
-                categories: productData.categories || [],
-                enableImageZoom: productData.enableImageZoom || false,
-                categoryImageShape: productData.categoryImageShape || 'circle',
-                categoryImageSize: productData.categoryImageSize || 'S',
-                listingLayout: productData.listingLayout || 'classic',
-                autoSlideProductImages: productData.autoSlideProductImages || false,
-                addToCartLabel: productData.addToCartLabel || 'Add to Cart',
-                banner: {
-                    image: productData.banner?.image || null,
-                    tagline: productData.banner?.tagline || '',
-                    subtitle: productData.banner?.subtitle || '',
-                    cta: productData.banner?.cta || 'Shop Now',
-                    height: productData.banner?.height || 400,
-                    bgColor: productData.banner?.bgColor || '#25D366',
-                    showCta: productData.banner?.showCta !== undefined ? productData.banner.showCta : true,
-                    showText: productData.banner?.showText !== undefined ? productData.banner.showText : true,
-                    textAlignment: productData.banner?.textAlignment || 'center',
-                    textColor: productData.banner?.textColor || '#FFFFFF',
-                    textShadow: productData.banner?.textShadow !== undefined ? productData.banner.textShadow : true,
-                },
-            },
-            cart: cartData || {},
-            payment: paymentData || {},
-            address: addressData || {},
-            order: orderData || {},
-            profile: profileData || {},
-            return: returnData || {},
-            images: uploadedImages || {},
-            storeType: storeType || 'product',
-            booking: productData.bookingSettings || {},
-        };
-    };
-
-    const builderData = React.useMemo(() => getAllBuilderData(), [productData, brandData, cartData, paymentData, addressData, orderData, profileData, returnData, uploadedImages, storeType]);
+    // The mapping now lives in one shared hook so this full-page preview and
+    // the side-by-side preview in the builder always read the same data.
+    const builderData = useBuilderData();
 
     const [device, setDevice] = useState('desktop');
     const [publishing, setPublishing] = useState(false);

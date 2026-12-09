@@ -10,6 +10,7 @@ import Step6_OrderTrackerConfig from './Step6_OrderTrackerConfig';
 import Step7_ProfileConfig from './Step7_ProfileConfig';
 import Step8_ReturnPolicy from './Step8_ReturnPolicy';
 import FinalStorePreview from './FinalStorePreview';
+import { BuilderPreviewProvider } from './preview-panel/BuilderPreviewHost';
 import PublishFlowRouter from '../publish-flow/PublishFlowRouter';
 import PublishQuickConfirm from '../publish-flow/PublishQuickConfirm';
 import PublishDomainSelection from '../publish-flow/PublishDomainSelection';
@@ -56,6 +57,7 @@ const StoreBuilderRouter = () => {
     }
 
     return (
+        <BuilderPreviewProvider>
         <Routes>
             <Route path="/" element={<Navigate to="/store-builder/step/1" replace />} />
             <Route path="/step/1" element={<Step1_BrandSetup />} />
@@ -81,6 +83,7 @@ const StoreBuilderRouter = () => {
             </Route>
             <Route path="*" element={<Navigate to="/store-builder/step/1" replace />} />
         </Routes>
+        </BuilderPreviewProvider>
     );
 };
 

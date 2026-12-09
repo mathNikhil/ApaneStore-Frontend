@@ -9,6 +9,10 @@ const TopAppBar = ({
     // Optional: pass these from StoreBuilderLayout to show step progress in header
     currentStep = null,
     totalSteps = null,
+    // Optional: extra controls shown just before the step badge (the store
+    // builder puts its Preview and Publish buttons here). Pages that don't
+    // pass it render exactly as before.
+    rightSlot = null,
 }) => {
     const navigate = useNavigate();
 
@@ -51,14 +55,19 @@ const TopAppBar = ({
                 </div>
 
                 {/* Step + % badge — only rendered when currentStep/totalSteps are passed */}
-                {showProgress && (
-                    <div className="flex items-center gap-2 text-xs font-semibold text-[#006d2f]">
-                        <span className="bg-[#e6f4ec] text-[#006d2f] px-2.5 py-1 rounded-full">
-                            Step {currentStep} / {totalSteps}
-                        </span>
-                        <span className="bg-[#006d2f] text-white px-2.5 py-1 rounded-full">
-                            {percent}%
-                        </span>
+                {(showProgress || rightSlot) && (
+                    <div className="flex items-center gap-2 sm:gap-3">
+                        {rightSlot}
+                        {showProgress && (
+                            <div className="flex items-center gap-2 text-xs font-semibold text-[#006d2f]">
+                                <span className="bg-[#e6f4ec] text-[#006d2f] px-2.5 py-1 rounded-full">
+                                    Step {currentStep} / {totalSteps}
+                                </span>
+                                <span className={`bg-[#006d2f] text-white px-2.5 py-1 rounded-full ${rightSlot ? 'hidden sm:inline' : ''}`}>
+                                    {percent}%
+                                </span>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>

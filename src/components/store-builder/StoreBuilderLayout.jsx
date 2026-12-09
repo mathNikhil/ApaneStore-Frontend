@@ -3,6 +3,9 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStoreBuilder } from '../../Context/StoreBuilderContext';
 import TopAppBar from '../Common/TopAppBar';
+import StepRail from './preview-panel/StepRail';
+import PreviewPanel from './preview-panel/PreviewPanel';
+import { useBuilderPreview } from './preview-panel/BuilderPreviewHost';
 
 const StoreBuilderLayout = ({
     children,
@@ -24,6 +27,7 @@ const StoreBuilderLayout = ({
     const effectiveTotalSteps = storeType === 'service' ? 7 : totalSteps;
     const [saving, setSaving] = useState(false);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+    const { isDesktop, panelOpen, setPanelOpen, openFullscreen, publish, publishing } = useBuilderPreview();
 
     // ✅ Keep the store id in the URL on every step, not just Step 1. Every
     // navigate() call below used to drop it entirely, relying purely on
@@ -106,8 +110,41 @@ const StoreBuilderLayout = ({
         },
     ];
 
+    // Earlier steps can be revisited from the step numbers. Same as Back:
+    // navigates without saving, and only ever backwards.
+    const goToStep = (n) => {
+        if (n < currentStep) navigate(withStoreId(`/store-builder/step/${n}`));
+    };
+
+    const previewButtonDesktop = (
+        <button
+            type="button"
+            onClick={() => setPanelOpen(!panelOpen)}
+            aria-pressed={panelOpen}
+            className={`hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-[10px] border text-sm font-semibold transition-colors ${
+                panelOpen
+                    ? 'border-[#006d2f] bg-[#e6f4ec] text-[#006d2f]'
+                    : 'border-[#bbcbb9] bg-white text-[#556067] hover:bg-[#f2f4f7]'
+            }`}
+        >
+            <span className="material-symbols-outlined text-lg">visibility</span>
+            Preview
+        </button>
+    );
+
+    const publishButton = (
+        <button
+            type="button"
+            onClick={publish}
+            disabled={publishing || saving}
+            className="h-9 px-4 rounded-[10px] bg-[#25D366] text-[#005523] text-sm font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60"
+        >
+            {publishing ? 'Publishing...' : 'Publish'}
+        </button>
+    );
+
     return (
-        <div className="min-h-screen bg-[#f7f9fc] pb-24">
+        <div className="h-screen flex flex-col bg-[#f7f9fc]" style={{ height: '100dvh' }}>
             {/* Confirmation Dialog */}
             {showConfirmDialog && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100]">
@@ -141,75 +178,104 @@ const StoreBuilderLayout = ({
                 actions={actions}
                 currentStep={currentStep}
                 totalSteps={effectiveTotalSteps}
+                rightSlot={<>{previewButtonDesktop}{publishButton}</>}
             />
 
-            <main className="max-w-3xl mx-auto px-4 py-6">
-                {/* Header - NO close button here anymore */}
-                <div className="mb-6">
-                    <h1 className="text-2xl font-bold text-[#191c1e]">{title}</h1>
-                    {subtitle && (
-                        <p className="text-[#3c4a3d] text-sm mt-1">{subtitle}</p>
-                    )}
+            <div className="flex-1 min-h-0 flex">
+                {/* Section 1: step numbers (desktop and tablet) */}
+                <div className="hidden lg:flex w-16 flex-shrink-0 bg-white border-r border-[#bbcbb9] py-4 justify-center overflow-y-auto">
+                    <StepRail currentStep={currentStep} totalSteps={effectiveTotalSteps} onSelect={goToStep} />
                 </div>
 
-                {/* Content */}
-                {children}
+                {/* Section 2: work area, unchanged content */}
+                <div className="flex-1 min-w-0 flex flex-col">
+                    {/* Phones: step numbers and the Preview button sit in one strip */}
+                    <div className="lg:hidden flex-shrink-0 h-[52px] px-3 flex items-center justify-between bg-white border-b border-[#bbcbb9]">
+                        <StepRail currentStep={currentStep} totalSteps={effectiveTotalSteps} onSelect={goToStep} orientation="row" />
+                        <button
+                            type="button"
+                            onClick={openFullscreen}
+                            className="flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] border border-[#006d2f] bg-[#e6f4ec] text-[#006d2f] text-sm font-semibold"
+                        >
+                            <span className="material-symbols-outlined text-lg">visibility</span>
+                            Preview
+                        </button>
+                    </div>
 
-                {/* Bottom Navigation - Keep close button only here */}
-                <div className="fixed bottom-0 left-0 w-full z-50 bg-white border-t border-[#bbcbb9] shadow-sm">
-                    <div className="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
-                        {showBack ? (
-                            <button
-                                onClick={handleBack}
-                                disabled={saving}
-                                className="flex items-center gap-1 text-[#556067] px-4 py-2 hover:bg-[#eceef1] rounded-lg transition-colors active:scale-95 disabled:opacity-50"
-                            >
-                                <span className="material-symbols-outlined text-xl">chevron_left</span>
-                                <span className="font-medium text-sm">{backLabel}</span>
-                            </button>
-                        ) : (
-                            <div />
-                        )}
+                    <div className="flex-1 min-h-0 overflow-y-auto">
+                        <main className="max-w-3xl mx-auto px-4 py-6">
+                            {/* Header - NO close button here anymore */}
+                            <div className="mb-6">
+                                <h1 className="text-2xl font-bold text-[#191c1e]">{title}</h1>
+                                {subtitle && (
+                                    <p className="text-[#3c4a3d] text-sm mt-1">{subtitle}</p>
+                                )}
+                            </div>
 
-                        <div className="flex items-center gap-3">
-                            {showCloseButton && (
+                            {/* Content */}
+                            {children}
+                        </main>
+                    </div>
+
+                    {/* Bottom Navigation - Keep close button only here */}
+                    <div className="flex-shrink-0 z-10 bg-white border-t border-[#bbcbb9] shadow-sm">
+                        <div className="max-w-3xl mx-auto px-4 py-4 flex justify-between items-center">
+                            {showBack ? (
                                 <button
-                                    onClick={() => setShowConfirmDialog(true)}
+                                    onClick={handleBack}
                                     disabled={saving}
-                                    className="flex items-center gap-1 px-4 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm hover:bg-gray-200 active:scale-[0.98] transition-all disabled:opacity-50"
+                                    className="flex items-center gap-1 text-[#556067] px-4 py-2 hover:bg-[#eceef1] rounded-lg transition-colors active:scale-95 disabled:opacity-50"
                                 >
-                                    {saving ? (
-                                        <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
-                                    ) : (
-                                        <span className="material-symbols-outlined text-base">close</span>
-                                    )}
-                                    {saving ? 'Saving...' : 'Save & Close'}
+                                    <span className="material-symbols-outlined text-xl">chevron_left</span>
+                                    <span className="font-medium text-sm">{backLabel}</span>
                                 </button>
+                            ) : (
+                                <div />
                             )}
 
-                            <button
-                                onClick={handleContinue}
-                                disabled={saving || loading}
-                                className="flex items-center gap-2 bg-[#25D366] text-[#005523] px-6 py-2.5 rounded-xl font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
-                            >
-                                {saving ? (
-                                    <span className="material-symbols-outlined animate-spin text-xl">progress_activity</span>
-                                ) : (
-                                    <>
-                                        <span>{saving ? 'Saving...' : continueLabel}</span>
-                                        {currentStep < effectiveTotalSteps && (
-                                            <span className="material-symbols-outlined text-xl">arrow_forward</span>
+                            <div className="flex items-center gap-3">
+                                {showCloseButton && (
+                                    <button
+                                        onClick={() => setShowConfirmDialog(true)}
+                                        disabled={saving}
+                                        className="flex items-center gap-1 px-4 py-2.5 bg-gray-100 text-gray-600 rounded-xl font-semibold text-sm hover:bg-gray-200 active:scale-[0.98] transition-all disabled:opacity-50"
+                                    >
+                                        {saving ? (
+                                            <span className="material-symbols-outlined animate-spin text-base">progress_activity</span>
+                                        ) : (
+                                            <span className="material-symbols-outlined text-base">close</span>
                                         )}
-                                        {currentStep === effectiveTotalSteps && (
-                                            <span className="material-symbols-outlined text-xl">visibility</span>
-                                        )}
-                                    </>
+                                        {saving ? 'Saving...' : 'Save & Close'}
+                                    </button>
                                 )}
-                            </button>
+
+                                <button
+                                    onClick={handleContinue}
+                                    disabled={saving || loading}
+                                    className="flex items-center gap-2 bg-[#25D366] text-[#005523] px-6 py-2.5 rounded-xl font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
+                                >
+                                    {saving ? (
+                                        <span className="material-symbols-outlined animate-spin text-xl">progress_activity</span>
+                                    ) : (
+                                        <>
+                                            <span>{saving ? 'Saving...' : continueLabel}</span>
+                                            {currentStep < effectiveTotalSteps && (
+                                                <span className="material-symbols-outlined text-xl">arrow_forward</span>
+                                            )}
+                                            {currentStep === effectiveTotalSteps && (
+                                                <span className="material-symbols-outlined text-xl">visibility</span>
+                                            )}
+                                        </>
+                                    )}
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </main>
+
+                {/* Section 3: live preview (desktop and tablet; phones use the Preview button) */}
+                {isDesktop && panelOpen && <PreviewPanel />}
+            </div>
         </div>
     );
 };
