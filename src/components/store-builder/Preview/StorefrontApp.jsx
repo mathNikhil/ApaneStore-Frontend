@@ -228,7 +228,7 @@ const StorefrontApp = ({ builderData, storeId, device = 'desktop', className = '
     setActiveTab('home');
   };
 
-  const AUTH_REQUIRED_TABS = ['orders', 'profile'];
+  const AUTH_REQUIRED_TABS = ['orders']; // profile is public: store pages need no login
 
   const renderTab = () => {
     if (AUTH_REQUIRED_TABS.includes(activeTab) && !customer) {
@@ -269,9 +269,21 @@ const StorefrontApp = ({ builderData, storeId, device = 'desktop', className = '
       case 'orders':
         return <PreviewOrdersTab data={storeData} cancelOrder={cancelOrder} addToCart={addToCart} onGoToCart={() => setActiveTab('cart')} storeId={storeId} customerToken={customerToken} storeType={storeData.storeType || 'product'} ordersTabName={storeData.cart?.ordersTabName || ''} />;
       case 'profile':
+        if (checkoutNeedsAuth && !customer) {
+          return (
+            <PreviewCustomerAuth
+              brand={storeData.brand}
+              storeId={storeId}
+              onAuthenticated={(d, t) => { handleAuthenticated(d, t); setCheckoutNeedsAuth(false); }}
+              onCancel={() => setCheckoutNeedsAuth(false)}
+            />
+          );
+        }
         return (
           <PreviewProfileTab
             data={storeData}
+            isAuthenticated={!!customer}
+            onRequireAuth={() => setCheckoutNeedsAuth(true)}
             customerMobile={customer?.phone}
             addAddress={addAddress}
             updateAddress={updateAddress}

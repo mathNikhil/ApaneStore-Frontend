@@ -68,6 +68,8 @@ const PreviewProfileTab = ({
   onLogout,
   isFirstTime,
   onProfileSaved,
+  isAuthenticated = true,
+  onRequireAuth,
   profilePage = null,
   onOpenProfilePage,
   onCloseProfilePage,
@@ -268,6 +270,9 @@ const PreviewProfileTab = ({
       {navEl}
       <div className="flex-1 min-w-0 max-w-3xl">
 
+      {/* PRIVATE SECTION - customer account, only when signed in. Store pages stay public. */}
+      {isAuthenticated ? (
+        <div>
       {/* PROFILE HEADER */}
       <div className="rounded-lg border p-6 mb-6" style={{ backgroundColor: brandColors.background || '#FFFFFF' }}>
         <div className="flex items-center gap-4">
@@ -758,6 +763,20 @@ const PreviewProfileTab = ({
         </div>
       )}
 
+        </div>
+      ) : (
+        <div className="rounded-lg border p-4 mb-6 text-center" style={{ backgroundColor: brandColors.background || '#FFFFFF' }}>
+          <span className="material-symbols-outlined text-4xl mb-2 block" style={{ color: brandColors.primary }}>account_circle</span>
+          <p className="text-sm font-semibold mb-1" style={{ color: brandColors.fontHeader }}>Sign in to manage your profile</p>
+          <p className="text-xs mb-3" style={{ color: brandColors.fontBody }}>View your orders, manage addresses and more</p>
+          <button onClick={onRequireAuth}
+            className="px-6 py-2 rounded-full text-sm font-semibold text-white"
+            style={{ background: brandColors.primary }}>
+            Sign In
+          </button>
+        </div>
+      )}
+
       {/* SOCIAL MEDIA - From Step 7, clickable icons linking to the tenant's pages */}
       {socialEntries.length > 0 && (
         <div className="rounded-lg border p-4 mb-4" style={{ backgroundColor: brandColors.background || '#FFFFFF' }}>
@@ -783,12 +802,14 @@ const PreviewProfileTab = ({
       )}
 
       {/* LOGOUT BUTTON */}
+      {isAuthenticated && (
       <button
         onClick={onLogout}
         className="w-full mt-2 py-3 rounded-lg font-semibold text-[#ba1a1a] border-2 border-[#ba1a1a]/20 hover:bg-[#ffdad6]/50 transition-colors"
       >
         Logout
       </button>
+      )}
       </div>
     </div>
   );
