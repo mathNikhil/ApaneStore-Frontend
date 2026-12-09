@@ -16,7 +16,7 @@ import Toggle from '../Common/Toggle';
 // other step.
 const Step8_ReturnPolicy = () => {
     const navigate = useNavigate();
-    const { saveStore, returnData, updateReturnData, currentStoreId } = useStoreBuilder();
+    const { saveStore, returnData, updateReturnData, reviewData, updateReviewData, currentStoreId } = useStoreBuilder();
     const [saving, setSaving] = React.useState(false);
 
     // Sensible defaults on first visit — context already initializes
@@ -68,6 +68,25 @@ const Step8_ReturnPolicy = () => {
         }
     };
 
+    // ── Customer reviews ──
+    const reviews = { enabled: true, askAfterHours: 24, requireComment: false, criteria: [], ...reviewData };
+    const reviewCriteria = Array.isArray(reviews.criteria) ? reviews.criteria : [];
+    const askOptions = [
+        { hours: 12, label: '12 hours' },
+        { hours: 24, label: '24 hours (recommended)' },
+        { hours: 48, label: '2 days' },
+        { hours: 72, label: '3 days' },
+        { hours: 168, label: '7 days' },
+    ];
+    const criteriaIdeas = ['Material', 'Design', 'Size / Fit', 'Quality', 'Packaging', 'Value for money'];
+    const setCriteria = (list) => updateReviewData({ criteria: list.slice(0, 3) });
+    const addCriterion = (label) => {
+        const clean = (label || '').trim().slice(0, 30);
+        if (!clean || reviewCriteria.length >= 3) return;
+        if (reviewCriteria.some((c) => c.toLowerCase() === clean.toLowerCase())) return;
+        setCriteria([...reviewCriteria, clean]);
+    };
+
     const windowDays = [7, 14, 21, 30, 45, 60];
     const feePercentages = [0, 5, 10, 15, 20, 25];
 
@@ -84,8 +103,8 @@ const Step8_ReturnPolicy = () => {
         <StoreBuilderLayout
             currentStep={8}
             totalSteps={8}
-            title="Return Configuration"
-            subtitle="Configure how customers can return products"
+            title="Returns & Reviews"
+            subtitle="Configure product returns and customer reviews"
             onClose={handleClose}
             onContinue={handleSaveAndPreview}
             continueLabel={saving ? 'Saving...' : 'Save & Preview'}
@@ -257,6 +276,114 @@ const Step8_ReturnPolicy = () => {
                 </div>
             </Card>
             </div>
+
+            {/* Customer Reviews */}
+            <Card className="mt-6">
+                <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                        <h3 className="font-semibold text-sm text-gray-800 mb-1">Customer Reviews</h3>
+                        <p className="text-sm text-gray-500 leading-relaxed">
+                            Show reviews from real buyers at the bottom of each product.
+                        </p>
+                    </div>
+                    <Toggle checked={reviews.enabled} onChange={() => updateReviewData({ enabled: !reviews.enabled })} className="ml-4" />
+                </div>
+
+                <div className="mt-3 p-3 bg-teal-50 rounded-lg border border-teal-200">
+                    <p className="text-sm text-teal-700 font-medium italic flex items-center gap-2">
+                        <span className="material-symbols-outlined text-teal-600 text-base">verified</span>
+                        Only customers who received the product can review it. Reviews cannot be edited or hidden by the store, which is what makes shoppers trust them. Switching this off only stops new reviews; the ones already given stay on the product and are removed only if you delete that product.
+                    </p>
+                </div>
+
+                <div className={`transition-opacity duration-200 ${reviews.enabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
+                    <div className="mt-5">
+                        <label className="block text-sm font-semibold text-gray-800 mb-1">Ask for a review after delivery</label>
+                        <select
+                            value={reviews.askAfterHours}
+                            onChange={(e) => updateReviewData({ askAfterHours: parseInt(e.target.value, 10) })}
+                            className="w-full sm:w-64 px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                        >
+                            {askOptions.map((o) => <option key={o.hours} value={o.hours}>{o.label}</option>)}
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">Gives the customer time to try the product before they are asked.</p>
+                    </div>
+
+                    <div className="mt-5">
+                        <Toggle
+                            label="Comment is required"
+                            description="Customers must write a few words, not only give stars"
+                            checked={reviews.requireComment}
+                            onChange={() => updateReviewData({ requireComment: !reviews.requireComment })}
+                        />
+                    </div>
+
+                    <div className="mt-5">
+                        <h4 className="text-sm font-semibold text-gray-800 mb-1">Extra rating questions (optional, up to 3)</h4>
+                        <p className="text-xs text-gray-500 mb-3">Each one becomes a star row in the review form, like Material or Size.</p>
+
+                        {reviewCriteria.map((label, i) => (
+                            <div key={i} className="flex items-center gap-2 mb-2">
+                                <input
+                                    type="text"
+                                    value={label}
+                                    maxLength={30}
+                                    onChange={(e) => setCriteria(reviewCriteria.map((c, j) => (j === i ? e.target.value : c)))}
+                                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setCriteria(reviewCriteria.filter((_, j) => j !== i))}
+                                    className="text-gray-400 hover:text-red-500 px-2"
+                                    aria-label="Remove question"
+                                >
+                                    <span className="material-symbols-outlined text-lg">close</span>
+                                </button>
+                            </div>
+                        ))}
+
+                        {reviewCriteria.length < 3 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                                {criteriaIdeas
+                                    .filter((idea) => !reviewCriteria.some((c) => c.toLowerCase() === idea.toLowerCase()))
+                                    .map((idea) => (
+                                        <button
+                                            key={idea}
+                                            type="button"
+                                            onClick={() => addCriterion(idea)}
+                                            className="px-3 py-1 rounded-full border border-gray-300 text-xs text-gray-700 hover:border-[#006d2f] hover:text-[#006d2f] bg-white"
+                                        >
+                                            + {idea}
+                                        </button>
+                                    ))}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* What the customer will see */}
+                    <div className="mt-5 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">What customers will see</p>
+                        <div className="flex gap-1 mb-3">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                                <span key={n} className="material-symbols-outlined text-[#F5A623]" style={{ fontVariationSettings: "'FILL' 1" }}>star</span>
+                            ))}
+                        </div>
+                        {reviewCriteria.filter(Boolean).map((label, i) => (
+                            <div key={i} className="mb-2">
+                                <p className="text-xs font-semibold text-gray-700 mb-0.5">{label}</p>
+                                <div className="flex gap-0.5">
+                                    {[1, 2, 3, 4, 5].map((n) => (
+                                        <span key={n} className="material-symbols-outlined text-gray-300 text-lg">star</span>
+                                    ))}
+                                </div>
+                            </div>
+                        ))}
+                        <div className="mt-2 px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs text-gray-400">
+                            Your comment{reviews.requireComment ? '' : ' (optional)'}
+                        </div>
+                    </div>
+                </div>
+            </Card>
         </StoreBuilderLayout>
     );
 };

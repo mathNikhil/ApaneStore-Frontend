@@ -195,6 +195,10 @@ export const StoreBuilderProvider = ({ children }) => {
         rules: [],
     });
 
+    // Customer reviews (shown on product pages; asked for after delivery)
+    const DEFAULT_REVIEW_DATA = { enabled: true, askAfterHours: 24, requireComment: false, criteria: [] };
+    const [reviewData, setReviewData] = useState(DEFAULT_REVIEW_DATA);
+
     // Uploaded images tracking
     const [uploadedImages, setUploadedImages] = useState({
         logo: null,
@@ -255,6 +259,10 @@ export const StoreBuilderProvider = ({ children }) => {
 
     const updateReturnData = (data) => {
         setReturnData(prev => ({ ...prev, ...data }));
+    };
+
+    const updateReviewData = (data) => {
+        setReviewData(prev => ({ ...prev, ...data }));
     };
 
     const addProductImages = (productId, images) => {
@@ -436,6 +444,7 @@ export const StoreBuilderProvider = ({ children }) => {
                 orderSettings: orderData,
                 profileSettings: profileData,
                 returnSettings: returnData,
+                reviewSettings: reviewData,
                 images: uploadedImages || {},
                 lastBuilderStep: currentStep,
                 storeType: storeType,
@@ -612,6 +621,7 @@ export const StoreBuilderProvider = ({ children }) => {
                 setOrderData({});
                 setProfileData({});
                 setReturnData({});
+                setReviewData(DEFAULT_REVIEW_DATA);
 
                 // ✅ Set store ID
                 setCurrentStoreId(storeId);
@@ -715,6 +725,11 @@ export const StoreBuilderProvider = ({ children }) => {
                     setReturnData(prev => ({ ...prev, ...config.return }));
                 }
 
+                // Populate Review Data
+                if (config.reviews) {
+                    setReviewData({ ...DEFAULT_REVIEW_DATA, ...config.reviews });
+                }
+
                 // Populate booking settings (service stores)
                 if (config.booking) {
                     setProductData(prev => ({ ...prev, bookingSettings: config.booking }));
@@ -772,6 +787,7 @@ export const StoreBuilderProvider = ({ children }) => {
         orderData,
         profileData,
         returnData,
+        reviewData,
         uploadedImages,
         currentStoreId,
         currentSubdomain,
@@ -788,6 +804,7 @@ export const StoreBuilderProvider = ({ children }) => {
         setOrderData,
         setProfileData,
         setReturnData,
+        setReviewData,
         setCurrentStep,
         pendingDeletes,
         setPendingDeletes,
@@ -801,6 +818,7 @@ export const StoreBuilderProvider = ({ children }) => {
         updateOrderData,
         updateProfileData,
         updateReturnData,
+        updateReviewData,
         // Image functions
         addProductImages,
         removeProductImage,
