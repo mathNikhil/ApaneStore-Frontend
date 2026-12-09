@@ -248,7 +248,7 @@ const PreviewProfileTab = ({
 
   if (pageOpen) {
     return (
-      <div className="max-w-3xl mx-auto pb-24">
+      <div className="max-w-5xl mx-auto pb-24">
         <ProfilePageView slug={pageOpen} data={data} onBack={closePage} onOpenPage={openPage} />
       </div>
     );
