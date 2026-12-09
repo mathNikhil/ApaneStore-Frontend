@@ -86,7 +86,7 @@ const FULL_WIDTHS = { desktop: '1200px', tablet: '768px', mobile: '400px' };
 const PreviewStage = () => {
     const {
         builderData, storeId, fullscreen, closeFullscreen, device, setDevice,
-        publish, publishing, isDesktop,
+        publish, publishing, isDesktop, isPublished,
     } = useBuilderPreview();
 
     // Typing in a builder field must stay snappy: the storefront re-renders
@@ -135,10 +135,11 @@ const PreviewStage = () => {
             <button
                 type="button"
                 onClick={publish}
-                disabled={publishing}
-                className="px-4 py-2 rounded-lg bg-[#25D366] text-[#005523] text-sm font-bold hover:brightness-105 disabled:opacity-60 transition-all"
+                disabled={publishing || isPublished}
+                title={isPublished ? 'Your store is already published. Save to update it.' : undefined}
+                className="px-4 py-2 rounded-lg bg-[#25D366] text-[#005523] text-sm font-bold hover:brightness-105 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
             >
-                {publishing ? 'Publishing...' : 'Publish'}
+                {publishing ? 'Publishing...' : isPublished ? 'Published' : 'Publish'}
             </button>
         </div>
     ) : null;
@@ -177,7 +178,8 @@ const PreviewStage = () => {
 export const BuilderPreviewProvider = ({ children }) => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
-    const { saveStore, currentStoreId } = useStoreBuilder();
+    const { saveStore, currentStoreId, storeStatus } = useStoreBuilder();
+    const isPublished = storeStatus === 'published';
     const builderData = useBuilderData();
     const isDesktop = useIsDesktop();
 
@@ -304,13 +306,13 @@ export const BuilderPreviewProvider = ({ children }) => {
     }, [saveStore, currentStoreId, searchParams, navigate]);
 
     const value = useMemo(() => ({
-        builderData, storeId, isDesktop,
+        builderData, storeId, isDesktop, isPublished,
         slotEl, setSlotEl,
         fullscreen, openFullscreen, closeFullscreen,
         device, setDevice,
         panelOpen, setPanelOpen, panelWidth, setPanelWidth,
         publish, publishing,
-    }), [builderData, storeId, isDesktop, slotEl, fullscreen, openFullscreen, closeFullscreen, device, panelOpen, setPanelOpen, panelWidth, setPanelWidth, publish, publishing]);
+    }), [builderData, storeId, isDesktop, isPublished, slotEl, fullscreen, openFullscreen, closeFullscreen, device, panelOpen, setPanelOpen, panelWidth, setPanelWidth, publish, publishing]);
 
     return (
         <BuilderPreviewContext.Provider value={value}>

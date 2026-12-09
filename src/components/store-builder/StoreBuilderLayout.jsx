@@ -27,7 +27,7 @@ const StoreBuilderLayout = ({
     const effectiveTotalSteps = storeType === 'service' ? 7 : totalSteps;
     const [saving, setSaving] = useState(false);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-    const { isDesktop, panelOpen, setPanelOpen, openFullscreen, publish, publishing } = useBuilderPreview();
+    const { isDesktop, panelOpen, setPanelOpen, openFullscreen, publish, publishing, isPublished } = useBuilderPreview();
 
     // ✅ Keep the store id in the URL on every step, not just Step 1. Every
     // navigate() call below used to drop it entirely, relying purely on
@@ -136,10 +136,11 @@ const StoreBuilderLayout = ({
         <button
             type="button"
             onClick={publish}
-            disabled={publishing || saving}
-            className="h-9 px-4 rounded-[10px] bg-[#25D366] text-[#005523] text-sm font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60"
+            disabled={publishing || saving || isPublished}
+            title={isPublished ? 'Your store is already published. Save to update it.' : undefined}
+            className="h-9 px-4 rounded-[10px] bg-[#25D366] text-[#005523] text-sm font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-60 disabled:cursor-not-allowed"
         >
-            {publishing ? 'Publishing...' : 'Publish'}
+            {publishing ? 'Publishing...' : isPublished ? 'Published' : 'Publish'}
         </button>
     );
 
