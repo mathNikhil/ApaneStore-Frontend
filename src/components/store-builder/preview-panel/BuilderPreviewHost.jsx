@@ -1,5 +1,5 @@
 import React, {
-    createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
+    createContext, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState,
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -8,6 +8,7 @@ import { showError } from '../../../utils/toast';
 import StorefrontApp from '../Preview/StorefrontApp';
 import PreviewDeviceToggle from '../Preview/PreviewDeviceToggle';
 import PreviewWireframe from './PreviewWireframe';
+import PreviewIframe from './PreviewIframe';
 import { useBuilderData } from './useBuilderData';
 
 // ---------------------------------------------------------------------------
@@ -18,10 +19,12 @@ import { useBuilderData } from './useBuilderData';
 // lived there it would reload and forget its open tab and cart every time the
 // tenant pressed Save & Continue.
 //
-// So the preview is rendered ONCE, here, above the step routes, into a
-// detached DOM node. Each step's layout only provides an empty slot, and this
-// provider moves that node into whichever slot is on screen. Full screen
-// simply makes the same node position:fixed. It is the same StorefrontApp the
+// So the preview is rendered ONCE, here, above the step routes, into a node
+// that lives permanently in <body>. Each step's layout only provides an empty
+// slot, and this provider lays that node over whichever slot is on screen
+// (it is never re-parented, because moving an iframe reloads it). Full screen
+// simply stretches the same node over the page. The storefront itself is drawn
+// inside an iframe so it gets a real device-sized viewport. It is the same StorefrontApp the
 // full-page preview uses, so cart, checkout, orders and Store Admin behave as
 // they always have. Nothing here touches storefront, API or admin code.
 // ---------------------------------------------------------------------------
@@ -79,16 +82,26 @@ const PreviewStage = () => {
         publish, publishing, isDesktop,
     } = useBuilderPreview();
 
-    const hasName = !!(builderData?.brand?.brandName || '').trim();
-    const backgroundColor = builderData?.brand?.colors?.background || '#FFFFFF';
+    // Typing in a builder field must stay snappy: the storefront re-renders
+    // at low priority, and mounts only after the page has settled.
+    const deferredData = useDeferredValue(builderData);
+    const [ready, setReady] = useState(false);
+    useEffect(() => {
+        const ric = window.requestIdleCallback;
+        const id = ric ? ric(() => setReady(true), { timeout: 1200 }) : setTimeout(() => setReady(true), 400);
+        return () => { if (ric) window.cancelIdleCallback(id); else clearTimeout(id); };
+    }, []);
+
+    const hasName = !!(deferredData?.brand?.brandName || '').trim();
+    const backgroundColor = deferredData?.brand?.colors?.background || '#FFFFFF';
 
     // Inline panel: always the mobile storefront. Full screen on a phone: the
     // whole screen. Full screen on a bigger screen: device picker.
     const effectiveDevice = fullscreen && isDesktop ? device : 'mobile';
 
-    const store = hasName ? (
+    const store = hasName && ready ? (
         <StorefrontApp
-            builderData={builderData}
+            builderData={deferredData}
             storeId={storeId}
             device={effectiveDevice}
             className="overflow-hidden transition-all duration-300"
@@ -139,7 +152,9 @@ const PreviewStage = () => {
         <div className={rootCls}>
             {toolbar}
             <div className={outerCls}>
-                <div className={innerCls} style={innerStyle}>{store}</div>
+                <div className={innerCls} style={innerStyle}>
+                    <PreviewIframe>{store}</PreviewIframe>
+                </div>
             </div>
         </div>
     );
@@ -155,8 +170,10 @@ export const BuilderPreviewProvider = ({ children }) => {
     const hostEl = useMemo(() => {
         const el = document.createElement('div');
         el.setAttribute('data-builder-preview-host', 'true');
-        el.style.width = '100%';
-        el.style.height = '100%';
+        el.style.position = 'fixed';
+        el.style.display = 'none';
+        el.style.left = '0px';
+        el.style.top = '0px';
         return el;
     }, []);
 
@@ -199,25 +216,38 @@ export const BuilderPreviewProvider = ({ children }) => {
     }, [slotEl, fullscreen]);
     const stageActive = !!slotEl || fullscreen || grace;
 
-    // Put the node in the right place: the visible slot, or the page body
-    // while full screen.
+    // Lay the node over the visible slot (or the whole page in full screen).
+    // It stays in <body> the whole time so the iframe inside is never reloaded.
     useLayoutEffect(() => {
-        if (fullscreen) {
-            hostEl.style.position = 'fixed';
-            hostEl.style.inset = '0';
-            hostEl.style.zIndex = '100';
-            hostEl.style.width = '100%';
-            hostEl.style.height = '100%';
-            document.body.appendChild(hostEl);
-        } else {
-            hostEl.style.position = '';
-            hostEl.style.inset = '';
-            hostEl.style.zIndex = '';
-            hostEl.style.width = '100%';
-            hostEl.style.height = '100%';
-            if (slotEl) slotEl.appendChild(hostEl);
-            else if (hostEl.parentNode) hostEl.parentNode.removeChild(hostEl);
-        }
+        if (!hostEl.parentNode) document.body.appendChild(hostEl);
+        const apply = () => {
+            if (fullscreen) {
+                Object.assign(hostEl.style, {
+                    display: 'block', left: '0px', top: '0px', width: '100vw', height: '100dvh', zIndex: '100',
+                });
+                return;
+            }
+            if (!slotEl || !slotEl.isConnected) {
+                hostEl.style.display = 'none';
+                return;
+            }
+            const r = slotEl.getBoundingClientRect();
+            Object.assign(hostEl.style, {
+                display: 'block', left: `${r.left}px`, top: `${r.top}px`,
+                width: `${r.width}px`, height: `${r.height}px`, zIndex: '40',
+            });
+        };
+        apply();
+        if (fullscreen || !slotEl) return undefined;
+        const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(apply) : null;
+        if (ro) { ro.observe(slotEl); ro.observe(document.body); }
+        window.addEventListener('resize', apply);
+        window.addEventListener('scroll', apply, true);
+        return () => {
+            if (ro) ro.disconnect();
+            window.removeEventListener('resize', apply);
+            window.removeEventListener('scroll', apply, true);
+        };
     }, [fullscreen, slotEl, hostEl]);
 
     useEffect(() => () => {
