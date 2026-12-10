@@ -1,42 +1,65 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Toaster } from 'react-hot-toast';
-import GoogleAuthPopup from './pages/GoogleAuthPopup';
-import FacebookAuthPopup from './pages/FacebookAuthPopup';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './Context/AuthContext';
 import { StoreBuilderProvider } from './Context/StoreBuilderContext';
 import LoginPage from './components/auth/LoginPage';
-import VerifyOTPPage from './components/auth/VerifyOTPPage';
-import OnboardingPage from './components/auth/OnboardingPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-import DashboardPage from './components/dashboard/DashboardPage';
-import ProfilePage from './components/dashboard/ProfilePage';
-import GuidePage from './components/Common/GuidePage';
-import MarketPage from './components/dashboard/market/Market';
-import StoreBuilderRouter from './components/store-builder/StoreBuilderRouter';
-import PublishDomainSelection from './components/publish-flow/PublishDomainSelection';
-import PublishHostingChoice from './components/publish-flow/PublishHostingChoice';
-import PublishHostingSuccess from './components/publish-flow/PublishHostingSuccess';
-import PublishOwnHostingConfig from './components/publish-flow/PublishOwnHostingConfig';
-import PublishDnsRequired from './components/publish-flow/PublishDnsRequired';
-import PublishDnsSuccess from './components/publish-flow/PublishDnsSuccess';
-import PublishPayment from './components/publish-flow/PublishPayment';
-import PublishCongratulations from './components/publish-flow/PublishCongratulations';
-import PublishAlreadyLive from './components/publish-flow/PublishAlreadyLive';
-import PublishQuickConfirm from './components/publish-flow/PublishQuickConfirm';
-import QRPaymentReturn from './pages/QRPaymentReturn';
 import SiteFooter from './components/Common/SiteFooter';
 
-// Super Admin Imports
-import AdminLogin from './pages/admin/AdminLogin';
-import AdminDashboard from './pages/admin/AdminDashboard';
-import AdminTenants from './pages/admin/AdminTenants';
-import AdminStores from './pages/admin/AdminStores';
-import AdminProtectedRoute from './components/admin/AdminProtectedRoute';
-import NotificationsSettings from './components/settings/NotificationsSettings';
-import EmailTemplatesPage from './components/settings/EmailTemplatesPage';
 
 import './styles/globals.css';
+
+// Pages load on demand so the first screen only downloads what it needs
+// (the whole app used to arrive as one 1.5 MB file). If a new version was
+// deployed while a tab was open, the old file names no longer exist: reload
+// once to pick up the new version instead of showing a broken page.
+const lazyPage = (loader) => lazy(() => loader().then((m) => {
+  try { sessionStorage.removeItem('chunk_reload'); } catch (e) { /* ignore */ }
+  return m;
+}).catch((err) => {
+  try {
+    if (!sessionStorage.getItem('chunk_reload')) {
+      sessionStorage.setItem('chunk_reload', '1');
+      window.location.reload();
+      return new Promise(() => {});
+    }
+  } catch (e) { /* ignore */ }
+  throw err;
+}));
+const GoogleAuthPopup = lazyPage(() => import('./pages/GoogleAuthPopup'));
+const FacebookAuthPopup = lazyPage(() => import('./pages/FacebookAuthPopup'));
+const VerifyOTPPage = lazyPage(() => import('./components/auth/VerifyOTPPage'));
+const OnboardingPage = lazyPage(() => import('./components/auth/OnboardingPage'));
+const DashboardPage = lazyPage(() => import('./components/dashboard/DashboardPage'));
+const ProfilePage = lazyPage(() => import('./components/dashboard/ProfilePage'));
+const GuidePage = lazyPage(() => import('./components/Common/GuidePage'));
+const MarketPage = lazyPage(() => import('./components/dashboard/market/Market'));
+const StoreBuilderRouter = lazyPage(() => import('./components/store-builder/StoreBuilderRouter'));
+const PublishDomainSelection = lazyPage(() => import('./components/publish-flow/PublishDomainSelection'));
+const PublishHostingChoice = lazyPage(() => import('./components/publish-flow/PublishHostingChoice'));
+const PublishHostingSuccess = lazyPage(() => import('./components/publish-flow/PublishHostingSuccess'));
+const PublishOwnHostingConfig = lazyPage(() => import('./components/publish-flow/PublishOwnHostingConfig'));
+const PublishDnsRequired = lazyPage(() => import('./components/publish-flow/PublishDnsRequired'));
+const PublishDnsSuccess = lazyPage(() => import('./components/publish-flow/PublishDnsSuccess'));
+const PublishPayment = lazyPage(() => import('./components/publish-flow/PublishPayment'));
+const PublishCongratulations = lazyPage(() => import('./components/publish-flow/PublishCongratulations'));
+const PublishAlreadyLive = lazyPage(() => import('./components/publish-flow/PublishAlreadyLive'));
+const PublishQuickConfirm = lazyPage(() => import('./components/publish-flow/PublishQuickConfirm'));
+const QRPaymentReturn = lazyPage(() => import('./pages/QRPaymentReturn'));
+const AdminLogin = lazyPage(() => import('./pages/admin/AdminLogin'));
+const AdminDashboard = lazyPage(() => import('./pages/admin/AdminDashboard'));
+const AdminTenants = lazyPage(() => import('./pages/admin/AdminTenants'));
+const AdminStores = lazyPage(() => import('./pages/admin/AdminStores'));
+const AdminProtectedRoute = lazyPage(() => import('./components/admin/AdminProtectedRoute'));
+const NotificationsSettings = lazyPage(() => import('./components/settings/NotificationsSettings'));
+const EmailTemplatesPage = lazyPage(() => import('./components/settings/EmailTemplatesPage'));
+
+const PageLoading = () => (
+  <div className="min-h-screen flex items-center justify-center bg-[#f7f9fc]">
+    <span className="material-symbols-outlined animate-spin text-3xl text-[#556067]">progress_activity</span>
+  </div>
+);
 
 // Handle impersonation synchronously before React renders
 const params = new URLSearchParams(window.location.search);
@@ -65,6 +88,7 @@ function App() {
       <StoreBuilderProvider>
         <ImpersonationHandler />
         <BrowserRouter>
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LoginPage />} />
@@ -104,6 +128,7 @@ function App() {
             <Route path="/store/:storeId/settings/notifications" element={<ProtectedRoute><NotificationsSettings /></ProtectedRoute>} />
                 <Route path="/store/:storeId/settings/email-templates" element={<ProtectedRoute><EmailTemplatesPage /></ProtectedRoute>} />
           </Routes>
+          </Suspense>
           <SiteFooter />
         </BrowserRouter>
       </StoreBuilderProvider>

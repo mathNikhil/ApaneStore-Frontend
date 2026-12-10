@@ -1,5 +1,6 @@
 import AIWriteButton, { categoriesLabel } from './AIWriteButton';
-import * as XLSX from 'xlsx';
+// The Excel library is big (about 140 kB). It is loaded only when someone clicks
+// Template / Download / Upload, so it does not slow down opening the editor.
 import { showSuccess, showError } from '../../utils/toast';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import ListingLayoutPicker from './ListingLayoutPicker';
@@ -536,10 +537,11 @@ const Step2_ProductConfig = () => {
     if (!file) return;
     const isXlsx = file.name.endsWith('.xlsx') || file.name.endsWith('.xls');
     const reader = new FileReader();
-    reader.onload = (ev) => {
+    reader.onload = async (ev) => {
       let csvRows = [];
       if (isXlsx) {
         // Parse XLSX — size_id stored as text, no scientific notation issue
+        const XLSX = await import('xlsx');
         const wb = XLSX.read(ev.target.result, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
@@ -723,6 +725,7 @@ Continue?`;
       });
     });
 
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet(rows);
     // Force size_id column (J=index 9) as text to prevent Excel scientific notation
     // Column order: category_name, product_name, variation_name, size, unit, price, gst_rate, hsn_code, InStock, size_id
@@ -736,7 +739,7 @@ Continue?`;
     XLSX.writeFile(wb, 'my-products.xlsx');
   };
 
-  const downloadCSVTemplate = () => {
+  const downloadCSVTemplate = async () => {
     const rows = [
       ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock'],
       ['Shoes','Leather Shoes','Black','7','UK','654','5','6403','50'],
@@ -747,6 +750,7 @@ Continue?`;
       ['Cakes','Birthday Cake','Chocolate','500','g','550','18','1905','5'],
       ['Cakes','Birthday Cake','Vanilla','500','g','500','18','1905','8'],
     ];
+    const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet(rows);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Template');
