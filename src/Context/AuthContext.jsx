@@ -108,8 +108,8 @@ export const AuthProvider = ({ children }) => {
         }
         setLoading(false);
         
-        console.log('🔐 AuthProvider initialized, token:', !!token);
-        console.log('🔐 User:', user);
+        /* debug log removed */
+        /* debug log removed */
     }, [token]);
 
     const login = async (identifier, password) => {

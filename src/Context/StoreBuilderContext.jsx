@@ -491,12 +491,12 @@ export const StoreBuilderProvider = ({ children }) => {
                 
                 if (response.data?.data?.id) {
                     setCurrentStoreId(response.data.data.id);
-                    console.log('✅ New store ID saved:', response.data.data.id);
+                    /* debug log removed */
                     
                     // ✅ Try to get tenant_id from response
                     if (response.data.data.tenant_id) {
                         setTenantId(response.data.data.tenant_id);
-                        console.log('✅ Tenant ID from response:', response.data.data.tenant_id);
+                        /* debug log removed */
                     }
                     
                     // ✅ If still no tenant ID, try to get from user
@@ -510,8 +510,8 @@ export const StoreBuilderProvider = ({ children }) => {
             }
 
             console.log('✅ Store saved successfully:', response.data);
-            console.log('📌 Current Tenant ID:', tenantId);
-            console.log('📌 Current Store ID:', currentStoreId);
+            /* debug log removed */
+            /* debug log removed */
 
             // ── Make Step 2 deletions permanent ──────────────────────────────────
             // Deleting in Step 2 only hides an item (with Undo). It becomes final here,
@@ -663,13 +663,13 @@ export const StoreBuilderProvider = ({ children }) => {
             if (store.tenant_id || store.tenantId) {
                 const foundTenantId = store.tenant_id || store.tenantId;
                 setTenantId(foundTenantId);
-                console.log('✅ Tenant ID from store:', foundTenantId);
+                /* debug log removed */
             } else {
                 // Try to get from user
                 const userTenantId = getTenantIdFromUser();
                 if (userTenantId) {
                     setTenantId(userTenantId);
-                    console.log('✅ Tenant ID from user:', userTenantId);
+                    /* debug log removed */
                 }
             }
             
