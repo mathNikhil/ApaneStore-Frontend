@@ -1,5 +1,5 @@
 import { showSuccess, showError } from '../../utils/toast';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import DashboardFirstTime from './DashboardFirstTime';
 import DashboardReturnUser from './DashboardReturnUser';
@@ -14,12 +14,24 @@ const DashboardPage = () => {
     const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5002';
 
     // ✅ Wrap fetch in useCallback so it can be called from child
+    const firstLoad = useRef(true);
     const fetchStores = useCallback(async () => {
+        let showedCache = false;
         try {
-            setLoading(true);
             setError(null);
             
             const token = localStorage.getItem('token');
+            // Show the last copy from this device instantly (same login only); fresh data replaces it
+            const allowCache = firstLoad.current; firstLoad.current = false;
+            try {
+                if (!allowCache) throw new Error('skip');
+                const c = JSON.parse(localStorage.getItem('dash_cache_v1') || 'null');
+                if (token && c && c.token === token.slice(-12) && Array.isArray(c.stores)) {
+                    setStores(c.stores); setSubscriptions(c.subs || {}); setHasStores(c.stores.length > 0);
+                    showedCache = true; setLoading(false);
+                }
+            } catch (e) { /* ignore */ }
+            if (!showedCache) setLoading(true);
             
             if (!token) {
                 setHasStores(false);
@@ -36,10 +48,11 @@ const DashboardPage = () => {
 
             if (response.data?.success && response.data?.data) {
                 const storeList = response.data.data;
-                // Fetch subscription status for published stores
+                // Fetch subscription status for published stores — all at once (was one-by-one)
                 const subs = {};
-                for (const store of storeList) {
-                    if (store.status === 'published' || store.status === 'active') {
+                await Promise.all(storeList
+                    .filter(store => store.status === 'published' || store.status === 'active')
+                    .map(async (store) => {
                         try {
                             const subRes = await axios.get(`${API_URL}/api/stores/${store.id}/subscription-status`, {
                                 headers: { 'Authorization': `Bearer ${token}` }
@@ -50,18 +63,17 @@ const DashboardPage = () => {
                         } catch (e) {
                             console.error('Failed to fetch subscription for store', store.id);
                         }
-                    }
-                }
+                    }));
                 setSubscriptions(subs);
                 setStores(storeList);
                 setHasStores(storeList.length > 0);
+                try { localStorage.setItem('dash_cache_v1', JSON.stringify({ token: token.slice(-12), stores: storeList, subs })); } catch (e) { /* ignore */ }
             } else {
                 setHasStores(false);
             }
         } catch (error) {
             console.error('❌ Error checking stores:', error);
-            setError(error.response?.data?.error || error.message);
-            setHasStores(false);
+            if (!showedCache) { setError(error.response?.data?.error || error.message); setHasStores(false); }
         } finally {
             setLoading(false);
         }
