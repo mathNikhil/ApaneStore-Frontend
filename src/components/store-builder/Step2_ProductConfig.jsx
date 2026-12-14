@@ -533,6 +533,37 @@ const Step2_ProductConfig = () => {
   };
   const pendingInventoryUpdates = React.useRef([]);
 
+  // Rental columns (optional, rental stores only). Old files without them import exactly as before.
+  const RENT_COLS = ['mode', 'rent_per_hour', 'rent_per_day', 'rent_per_week', 'rent_per_month', 'rent_deposit', 'rent_buffer_hours', 'rent_min_hours'];
+  const rentalStore = can(effectiveStoreType, 'rent');
+  // get(col) returns the raw cell text for a column, or undefined if the file has no such column.
+  const readRentalCells = (get, rowNo, errors) => {
+    if (!rentalStore) return null;
+    const cells = {}; let any = false;
+    RENT_COLS.forEach(c => { const v = get(c); if (v !== undefined && String(v).trim() !== '') { cells[c] = String(v).trim(); any = true; } });
+    if (!any) return null;
+    const out = { rates: {} };
+    if (cells.mode) {
+      const m = cells.mode.toLowerCase();
+      if (!['buy', 'rent', 'both'].includes(m)) errors.push(`Row ${rowNo}: mode must be buy, rent or both (found "${cells.mode}")`);
+      else out.mode = m;
+    }
+    const numCell = (col, label) => {
+      if (cells[col] === undefined) return undefined;
+      const n = Number(cells[col].replace(/,/g, ''));
+      if (!Number.isFinite(n) || n < 0) { errors.push(`Row ${rowNo}: ${label} must be a number, 0 or more (found "${cells[col]}")`); return undefined; }
+      return n;
+    };
+    [['hour', 'rent_per_hour'], ['day', 'rent_per_day'], ['week', 'rent_per_week'], ['month', 'rent_per_month']].forEach(([k, col]) => {
+      const n = numCell(col, col); if (n !== undefined) out.rates[k] = n;
+    });
+    const dep = numCell('rent_deposit', 'rent_deposit'); if (dep !== undefined) out.deposit = dep;
+    const buf = numCell('rent_buffer_hours', 'rent_buffer_hours'); if (buf !== undefined) out.bufferHours = buf;
+    const min = numCell('rent_min_hours', 'rent_min_hours'); if (min !== undefined) out.minHours = min;
+    if (!out.mode && Object.keys(out.rates).length) out.mode = 'both'; // rates given, no mode: sell and rent
+    return out;
+  };
+
   // CSV Upload — parse and merge into existing categories
   const handleCSVUpload = (e) => {
     const file = e.target.files?.[0];
@@ -541,13 +572,14 @@ const Step2_ProductConfig = () => {
     const reader = new FileReader();
     reader.onload = async (ev) => {
       let csvRows = [];
+      const rentErrors = [];
       if (isXlsx) {
         // Parse XLSX — size_id stored as text, no scientific notation issue
         const XLSX = await import('xlsx');
         const wb = XLSX.read(ev.target.result, { type: 'array' });
         const ws = wb.Sheets[wb.SheetNames[0]];
         const data = XLSX.utils.sheet_to_json(ws, { defval: '' });
-        csvRows = data.map(row => ({
+        csvRows = data.map((row, idx) => ({
           catName: String(row['category_name'] || '').trim(),
           prodName: String(row['product_name'] || '').trim(),
           varName: String(row['variation_name'] || 'Default').trim(),
@@ -557,7 +589,12 @@ const Step2_ProductConfig = () => {
           gstRate: row['gst_rate'] !== undefined && row['gst_rate'] !== '' ? Number(row['gst_rate']) : null,
           hsnCode: row['hsn_code'] !== undefined && row['hsn_code'] !== '' ? String(row['hsn_code']).trim() : null,
           inStock: row['InStock'] !== undefined && row['InStock'] !== '' ? String(row['InStock']) : '',
-          csvSizeId: String(row['size_id'] || '').trim()
+          csvSizeId: String(row['size_id'] || '').trim(),
+          rent: (() => {
+            if (!rentalStore) return null;
+            const low = {}; Object.keys(row).forEach(k => { low[String(k).trim().toLowerCase()] = row[k]; });
+            return readRentalCells(c => low[c], idx + 2, rentErrors);
+          })()
         })).filter(r => r.catName && r.prodName);
       } else {
         // Parse CSV (legacy)
@@ -597,9 +634,31 @@ const Step2_ProductConfig = () => {
                 try { return String(Math.round(parseFloat(raw))); } catch(e) { return raw; }
               }
               return raw;
-            })() : ''
+            })() : '',
+            rent: readRentalCells(c => { const ix = headers.indexOf(c); return ix === -1 ? undefined : cols[ix]; }, i + 1, rentErrors)
           });
         }
+      }
+
+      // A product that can be rented needs at least one rate (in this file, or already saved on the product).
+      if (rentalStore) {
+        const seen = new Set();
+        csvRows.forEach((r, i) => {
+          if (!r.rent || !r.rent.mode || r.rent.mode === 'buy') return;
+          const key = r.prodName.toLowerCase();
+          if (seen.has(key)) return;
+          const rowsOfProd = csvRows.filter(x => x.prodName.toLowerCase() === key && x.rent);
+          const fileHasRate = rowsOfProd.some(x => Object.values(x.rent.rates).some(v => v > 0));
+          const saved = categories.flatMap(c => c.products).find(p => p.name.toLowerCase() === key);
+          const savedHasRate = saved && saved.rental && Object.values(saved.rental.rates || {}).some(v => Number(v) > 0);
+          if (!fileHasRate && !savedHasRate) { rentErrors.push(`"${r.prodName}": mode is ${r.rent.mode} but no rent_per_hour/day/week/month rate is given`); seen.add(key); }
+        });
+      }
+
+      if (rentErrors.length) {
+        alert('Nothing was imported. Please fix these and upload again:\n\n' + rentErrors.slice(0, 15).join('\n') + (rentErrors.length > 15 ? `\n...and ${rentErrors.length - 15} more` : ''));
+        e.target.value = '';
+        return;
       }
 
       // Count what will change for confirmation
@@ -654,6 +713,15 @@ Continue?`;
           } else {
             if (row.gstRate !== null && row.gstRate !== undefined) prod.gstRate = row.gstRate;
             if (row.hsnCode !== null && row.hsnCode !== undefined) prod.hsnCode = row.hsnCode;
+          }
+
+          if (row.rent) {
+            const old = prod.rental || {};
+            const next = { ...old, rates: { ...(old.rates || {}), ...row.rent.rates } };
+            if (row.rent.mode) next.mode = row.rent.mode;
+            if (!next.mode) next.mode = 'both';
+            ['deposit', 'bufferHours', 'minHours'].forEach(k => { if (row.rent[k] !== undefined) next[k] = row.rent[k]; });
+            prod.rental = next;
           }
 
           let vari = prod.variations.find(v => v.name.toLowerCase() === varName.toLowerCase());
@@ -715,14 +783,26 @@ Continue?`;
       }
     } catch(err) { console.warn('Could not fetch inventory:', err); }
 
-    const rows = [['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','size_id']];
+    const rentalCols = can(effectiveStoreType, 'rent');
+    const rentHead = rentalCols ? ['mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours'] : [];
+    const rentCells = (prod) => {
+      if (!rentalCols) return [];
+      const r = prod.rental || {}; const rt = r.rates || {};
+      const v = (x) => (x === undefined || x === null ? '' : x);
+      return [r.mode || 'buy', v(rt.hour), v(rt.day), v(rt.week), v(rt.month), v(r.deposit), v(r.bufferHours), v(r.minHours)];
+    };
+    const rows = [['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','size_id', ...rentHead]];
     categories.forEach(cat => {
       (cat.products || []).filter(p => !p._archived).forEach(prod => {
         (prod.variations || []).forEach(vari => {
           (vari.sizes || []).forEach(sz => {
             const currentStock = stockMap[String(sz.id)] !== undefined ? stockMap[String(sz.id)] : 0;
-            rows.push([cat.name||'', prod.name||'', vari.name||'', sz.size||'', sz.unit||'', sz.price||'', prod.gstRate !== null && prod.gstRate !== undefined ? prod.gstRate : '', prod.hsnCode || '', currentStock, String(sz.id||'')]);
+            rows.push([cat.name||'', prod.name||'', vari.name||'', sz.size||'', sz.unit||'', sz.price||'', prod.gstRate !== null && prod.gstRate !== undefined ? prod.gstRate : '', prod.hsnCode || '', currentStock, String(sz.id||''), ...rentCells(prod)]);
           });
+          // Rental stores: a rent-only product may have no size, keep it in the file
+          if (rentalCols && !(vari.sizes || []).length) {
+            rows.push([cat.name||'', prod.name||'', vari.name||'', '', '', '', prod.gstRate !== null && prod.gstRate !== undefined ? prod.gstRate : '', prod.hsnCode || '', '', '', ...rentCells(prod)]);
+          }
         });
       });
     });
@@ -742,7 +822,13 @@ Continue?`;
   };
 
   const downloadCSVTemplate = async () => {
-    const rows = [
+    const rows = can(effectiveStoreType, 'rent') ? [
+      ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours'],
+      ['Hospital Beds','Hospital Bed','Standard','','','45000','12','9402','4','both','','900','5000','16000','10000','4','24'],
+      ['Hospital Beds','Hospital Bed','Electric','','','78000','12','9402','2','both','','1400','8000','25000','15000','4','24'],
+      ['Mobility','Wheelchair','Foldable','','','','5','8713','10','rent','50','300','1500','4500','2000','2','4'],
+      ['Mobility','Walking Stick','Steel','','','350','12','9021','40','buy','','','','','','',''],
+    ] : [
       ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock'],
       ['Shoes','Leather Shoes','Black','7','UK','654','5','6403','50'],
       ['Shoes','Leather Shoes','Black','8','UK','654','5','6403','30'],
