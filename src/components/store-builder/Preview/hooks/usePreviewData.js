@@ -46,6 +46,7 @@ const adaptProductForPreview = (builderProduct) => {
     })),
     discount: builderProduct.discount || 0,
     bulkPricing: builderProduct.bulkPricing || false,
+    rental: builderProduct.rental || undefined,
     isPreview: true
   };
 };
@@ -218,6 +219,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
     },
     storeType: 'product',
     booking: {},
+    rental: {},
   });
 
   useEffect(() => {
@@ -366,6 +368,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
         return: builderData.return ? { ...prev.return, ...builderData.return } : prev.return,
         storeType: builderData.storeType || prev.storeType || 'product',
         booking: builderData.booking || prev.booking || {},
+        rental: builderData.rental || prev.rental || {},
       }));
     }
   }, [builderData]);

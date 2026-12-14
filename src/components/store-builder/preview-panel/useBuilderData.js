@@ -17,6 +17,7 @@ export const useBuilderData = () => {
         returnData,
         uploadedImages,
         storeType,
+        rentalData,
     } = useStoreBuilder();
 
     return useMemo(() => ({
@@ -73,7 +74,8 @@ export const useBuilderData = () => {
         images: uploadedImages || {},
         storeType: storeType || 'product',
         booking: productData.bookingSettings || {},
-    }), [productData, brandData, cartData, paymentData, addressData, orderData, profileData, returnData, uploadedImages, storeType]);
+        rental: rentalData || {},
+    }), [productData, brandData, cartData, paymentData, addressData, orderData, profileData, returnData, uploadedImages, storeType, rentalData]);
 };
 
 export default useBuilderData;

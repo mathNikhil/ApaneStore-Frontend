@@ -191,6 +191,7 @@ const StorefrontApp = ({ builderData, storeId, device = 'desktop', className = '
     return: builderData.return,
     storeType: builderData.storeType || 'product',
     booking: builderData.booking || {},
+    rental: builderData.rental || {},
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [builderData]);
 

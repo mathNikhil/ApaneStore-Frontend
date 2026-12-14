@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { useDeviceFrame } from '../DeviceFrameContext';
-import RentDetails, { BuyRentTabs } from './RentDetails';
+import RentDetails from './RentDetails';
 
 const PreviewProductCard = ({
   product,
@@ -21,8 +21,7 @@ const PreviewProductCard = ({
   const rentRates = product.rental?.rates || {};
   const rentParts = [['hour', 'hour'], ['day', 'day'], ['week', 'week'], ['month', 'month']].filter(([k]) => Number(rentRates[k]) > 0);
   const rentLead = rentParts[0];
-  const [viewMode, setViewMode] = useState(rentOnly ? 'rent' : 'buy');
-  const showRentView = canRent && (rentOnly || viewMode === 'rent');
+  const [rentPanel, setRentPanel] = useState(false);
   const [selectedVariation, setSelectedVariation] = useState(
     product.variations?.[0] || null
   );
@@ -53,10 +52,10 @@ const PreviewProductCard = ({
 
   const goToImage = (idx) => setActiveImageIndex((idx + images.length) % images.length);
 
-  const openQuick = (m) => { setViewMode(m); setQuickViewOpen(true); };
+  const openQuick = () => { setRentPanel(false); setQuickViewOpen(true); };
 
   const handleCardImageClick = () => {
-    if (zoomEnabled) openQuick(rentOnly && canRent ? 'rent' : 'buy');
+    if (zoomEnabled) openQuick();
   };
 
   const handleAddToCart = () => {
@@ -167,9 +166,7 @@ const PreviewProductCard = ({
             <p className="text-xs mt-1" style={{ color: fontBodyColor, fontFamily: bodyFont }}>{product.description}</p>
           )}
 
-          {canRent && !rentOnly && <BuyRentTabs mode={viewMode} onChange={setViewMode} color={primaryColor} fontColor={fontColor} />}
-          {showRentView && <RentDetails product={product} color={primaryColor} fontColor={fontColor} bodyColor={fontBodyColor} />}
-          {!showRentView && <>
+          <>
           {/* Price for currently selected combination */}
           <div className="mt-3 flex items-center gap-2">
             <span className="text-xl font-bold" style={{ color: primaryColor }}>₹{selectedPrice.toFixed(2)}</span>
@@ -254,6 +251,10 @@ const PreviewProductCard = ({
             </div>
           )}
 
+          {canRent && showSale && <p className="mt-3 text-xs" data-testid="modal-rent-hint" style={{ color: fontBodyColor }}>{rentLead ? <>Rent from ₹{Number(rentRates[rentLead[0]]).toLocaleString('en-IN')}/{rentLead[1]}</> : 'Rent: add a rate in Step 2'}</p>}
+          {rentPanel && canRent && <RentDetails product={product} compact color={primaryColor} fontColor={fontColor} bodyColor={fontBodyColor} />}
+          {rentPanel && canRent && <p data-testid="rent-preview-note" className="mt-3 text-[11px] rounded-md p-2 border" style={{ color: fontBodyColor, borderColor: `${primaryColor}30` }}>Preview only. On your live store, customers pick the variant and size, then choose start and end time and send a booking request.</p>}
+          {!canRent && (
           <button
             onClick={handleAddToCartFromModal}
             className="w-full mt-4 py-2.5 rounded-lg font-semibold text-sm transition-opacity hover:opacity-90"
@@ -261,7 +262,19 @@ const PreviewProductCard = ({
           >
             {addToCartLabel}
           </button>
-          </>}
+          )}
+          {canRent && (rentOnly ? (
+            <button data-testid="modal-rent-only" onClick={() => setRentPanel(true)} className="w-full mt-4 py-2.5 rounded-lg font-semibold text-sm transition-opacity hover:opacity-90"
+              style={{ backgroundColor: brandColors.button || primaryColor, color: buttonLabelColor }}>Rent</button>
+          ) : (
+            <div className="flex mt-4 rounded-lg overflow-hidden border-2" data-testid="modal-buy-rent-split" style={{ borderColor: brandColors.button || primaryColor }}>
+              <button data-testid="modal-buy" onClick={handleAddToCartFromModal} className="flex-1 py-2.5 font-semibold text-sm transition-opacity hover:opacity-90"
+                style={{ backgroundColor: brandColors.button || primaryColor, color: buttonLabelColor }}>Buy</button>
+              <button data-testid="modal-rent" onClick={() => setRentPanel(true)} className="flex-1 py-2.5 font-semibold text-sm transition-opacity hover:opacity-90"
+                style={{ backgroundColor: 'transparent', color: brandColors.button || primaryColor }}>Rent</button>
+            </div>
+          ))}
+          </>
         </div>
       </div>
     </div>
@@ -360,13 +373,13 @@ const PreviewProductCard = ({
           </div>
         ) : canRent && showSale ? (
           <div className="mt-auto flex rounded-lg overflow-hidden border-2" data-testid="preview-buy-rent-split" style={{ marginTop: '0.5rem', borderColor: brandColors.button || primaryColor }}>
-            <button data-testid="preview-split-buy" onClick={() => openQuick('buy')} className="flex-1 py-1.5 font-semibold text-sm transition-opacity hover:opacity-90"
+            <button data-testid="preview-split-buy" onClick={() => openQuick()} className="flex-1 py-1.5 font-semibold text-sm transition-opacity hover:opacity-90"
               style={{ backgroundColor: brandColors.button || primaryColor, color: buttonLabelColor }}>Buy</button>
-            <button data-testid="preview-split-rent" onClick={() => openQuick('rent')} className="flex-1 py-1.5 font-semibold text-sm transition-opacity hover:opacity-90"
+            <button data-testid="preview-split-rent" onClick={() => openQuick()} className="flex-1 py-1.5 font-semibold text-sm transition-opacity hover:opacity-90"
               style={{ backgroundColor: 'transparent', color: brandColors.button || primaryColor }}>Rent</button>
           </div>
         ) : canRent ? (
-          <button data-testid="preview-rent-btn" onClick={() => openQuick('rent')} className="w-full mt-auto py-1.5 rounded-lg font-semibold text-sm transition-opacity hover:opacity-90"
+          <button data-testid="preview-rent-btn" onClick={() => openQuick()} className="w-full mt-auto py-1.5 rounded-lg font-semibold text-sm transition-opacity hover:opacity-90"
             style={{ backgroundColor: brandColors.button || primaryColor, color: buttonLabelColor, marginTop: '0.5rem' }}>Rent</button>
         ) : (
           <button onClick={handleAddToCart} className="w-full mt-auto pt-2 py-1.5 rounded-lg font-semibold text-sm transition-opacity hover:opacity-90"
