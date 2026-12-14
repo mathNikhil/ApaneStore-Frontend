@@ -1,27 +1,42 @@
 // Rental parts of the store builder (step 2). Only shown for Rent & Sell stores.
-//   RentalStoreSettings  store-level rules (switch, advance, late fee, grace, ...)
-//   RentalProductSection per-product mode, rates, deposit, buffer, minimum
-import React from 'react';
+//   RentalStoreSettings  store-level rules (switch, advance, late fee, grace, ...), all in one row
+//   RentalProductSection per-product Sell / Rent switches, rates, deposit, and what the customer will see
+import React, { useState } from 'react';
 import Card from '../Common/Card';
 import Toggle from '../Common/Toggle';
 
-const box = 'w-full px-3 py-2 bg-[#f2f4f7] rounded-lg border border-[#bbcbb9] text-sm outline-none focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f]';
-const lab = 'font-label-md text-label-md text-[#3c4a3d] block uppercase tracking-wider text-xs mb-1';
+const box = 'px-2 py-1.5 bg-[#f2f4f7] rounded-lg border border-[#bbcbb9] text-sm outline-none focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f]';
+const lab = 'text-[11px] font-semibold uppercase tracking-wide text-[#3c4a3d]';
 
 export const RENTAL_DEFAULTS = {
   enabled: false, advancePercent: 0, lateFeePercent: 0, graceHours: 24,
   pendingExpiryHours: 24, autoCloseDays: 7, autoAcceptHours: 12, terms: '',
 };
 
-const Num = ({ label, hint, value, onChange, min = 0, max, step = 1, suffix }) => (
-  <div>
-    <label className={lab}>{label}</label>
-    <div className="flex items-center gap-2">
-      <input type="number" className={box} value={value ?? ''} min={min} max={max} step={step}
+// A small "i" that shows its note on hover, keyboard focus or tap.
+function InfoTip({ text }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex align-middle" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label="More information" onClick={() => setOpen(o => !o)} onBlur={() => setOpen(false)}
+        className="ml-1 w-4 h-4 rounded-full border border-[#8e9eab] text-[#556067] text-[10px] leading-none font-bold flex items-center justify-center hover:bg-[#e8f0e8]">i</button>
+      {open && (
+        <span role="tooltip" className="absolute z-30 left-1/2 -translate-x-1/2 top-5 w-56 p-2 rounded-lg bg-[#191c1e] text-white text-[11px] font-normal normal-case tracking-normal leading-snug shadow-lg">
+          {text}
+        </span>
+      )}
+    </span>
+  );
+}
+
+const Field = ({ label, tip, value, onChange, min = 0, max, step = 1, suffix, width = 'w-20' }) => (
+  <div className="flex flex-col">
+    <span className={lab}>{label}{tip && <InfoTip text={tip} />}</span>
+    <div className="flex items-center gap-1 mt-1">
+      <input type="number" className={`${box} ${width}`} value={value ?? ''} min={min} max={max} step={step}
         onChange={(e) => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
-      {suffix && <span className="text-xs text-[#556067] whitespace-nowrap">{suffix}</span>}
+      {suffix && <span className="text-xs text-[#556067]">{suffix}</span>}
     </div>
-    {hint && <p className="text-[11px] text-[#8e9eab] mt-1">{hint}</p>}
   </div>
 );
 
@@ -30,87 +45,98 @@ export function RentalStoreSettings({ data, onChange }) {
   const set = (k, v) => onChange({ [k]: v });
   return (
     <Card className="mb-6">
-      <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
-        <h2 className="font-title-lg text-title-lg text-[#191c1e]">Rental settings</h2>
+      <div className="flex items-center justify-between flex-wrap gap-2 mb-4">
+        <h2 className="font-title-lg text-title-lg text-[#191c1e]">
+          Rental settings
+          <InfoTip text="Off by default. While off, customers see your products as normal and no rental option appears. Customers only ever see amounts in rupees, never these percentages." />
+        </h2>
         <Toggle label="Accept rental requests" checked={!!d.enabled} onChange={() => set('enabled', !d.enabled)} />
       </div>
-      <p className="text-xs text-[#556067] mb-4">
-        Off by default. While off, customers see your products as normal and no rental option appears.
-        Customers only ever see amounts in rupees, never these percentages.
-      </p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Num label="Advance" suffix="% of rental price" value={d.advancePercent} max={100} onChange={(v) => set('advancePercent', v)}
-          hint="Asked at booking, together with the product's security deposit. 0 means no advance." />
-        <Num label="Late fee per day" suffix="% of the daily rate" value={d.lateFeePercent} max={500} onChange={(v) => set('lateFeePercent', v)}
-          hint="Charged for each started day after the grace period." />
-        <Num label="Grace period" suffix="hours" value={d.graceHours} max={168} onChange={(v) => set('graceHours', v)}
-          hint="Time after the rental ends to hand the item back, before late fees start." />
-        <Num label="Unanswered requests expire after" suffix="hours" min={1} max={168} value={d.pendingExpiryHours} onChange={(v) => set('pendingExpiryHours', v)} />
-        <Num label="Auto-close after refund" suffix="days (7 to 10)" min={7} max={10} value={d.autoCloseDays} onChange={(v) => set('autoCloseDays', v)}
-          hint="A rental closes by itself this long after the deposit refund, if no problem is raised." />
-        <Num label="Courier delivery auto-accepted after" suffix="hours" min={1} max={72} value={d.autoAcceptHours} onChange={(v) => set('autoAcceptHours', v)}
-          hint="If the customer does not confirm receipt by then." />
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+        <Field width="w-14" label="Advance" suffix="%" max={100} value={d.advancePercent} onChange={(v) => set('advancePercent', v)}
+          tip="Percent of the rental price asked at booking, together with the product's security deposit. 0 means no advance." />
+        <Field width="w-14" label="Late fee / day" suffix="%" max={500} value={d.lateFeePercent} onChange={(v) => set('lateFeePercent', v)}
+          tip="Percent of the product's daily rate, charged for each started day after the grace period." />
+        <Field width="w-14" label="Grace" suffix="hrs" max={168} value={d.graceHours} onChange={(v) => set('graceHours', v)}
+          tip="Time after the rental ends to hand the item back before late fees start. It applies only if the customer asked for the return before the rental ended." />
+        <Field width="w-14" label="Request expiry" suffix="hrs" min={1} max={168} value={d.pendingExpiryHours} onChange={(v) => set('pendingExpiryHours', v)}
+          tip="A rental request you do not answer in this time expires by itself. Nothing is reserved for a pending request." />
+        <Field width="w-14" label="Auto-close" suffix="days" min={7} max={10} value={d.autoCloseDays} onChange={(v) => set('autoCloseDays', v)}
+          tip="A rental closes by itself this many days (7 to 10) after the deposit refund, if no problem is raised." />
+        <Field width="w-14" label="Auto-accept" suffix="hrs" min={1} max={72} value={d.autoAcceptHours} onChange={(v) => set('autoAcceptHours', v)}
+          tip="If the customer does not confirm receipt within this many hours of delivery, it counts as accepted." />
       </div>
       <div className="mt-4">
-        <label className={lab}>Rental terms (shown to the customer at checkout)</label>
-        <textarea rows={4} className={box} value={d.terms} maxLength={4000} onChange={(e) => set('terms', e.target.value)}
+        <span className={lab}>Rental terms<InfoTip text="Shown to the customer when they book. Cover item condition, damage, late return and who pays for courier damage." /></span>
+        <textarea rows={2} className={`${box} w-full mt-1`} value={d.terms} maxLength={4000} onChange={(e) => set('terms', e.target.value)}
           placeholder="Condition of items, damage, late return, who pays for courier damage..." />
       </div>
     </Card>
   );
 }
 
-const MODES = [
-  { value: 'buy', title: 'Sell only', desc: 'Customers can only buy' },
-  { value: 'rent', title: 'Rent only', desc: 'Customers can only rent' },
-  { value: 'both', title: 'Rent and sell', desc: 'Customer chooses' },
-];
+const rupees = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+
+// Lowest sale price across the product's variations and sizes, after the product discount.
+function saleFrom(product) {
+  const prices = [];
+  (product.variations || []).forEach(v => (v.sizes || []).forEach(s => { const p = Number(s.price); if (p > 0) prices.push(p); }));
+  if (!prices.length) return null;
+  const disc = Math.min(100, Math.max(0, Number(product.discount) || 0));
+  return Math.round(Math.min(...prices) * (1 - disc / 100) * 100) / 100;
+}
 
 export function RentalProductSection({ product, onChange }) {
   const r = product.rental || {};
   const mode = ['buy', 'rent', 'both'].includes(r.mode) ? r.mode : 'buy';
   const rates = r.rates || {};
+  const sells = mode === 'buy' || mode === 'both';
+  const rents = mode === 'rent' || mode === 'both';
   const patch = (p) => onChange({ ...r, mode, ...p });
   const setRate = (k, v) => patch({ rates: { ...rates, [k]: v } });
-  const renting = mode !== 'buy';
-  const noRates = renting && !['hour', 'day', 'week', 'month'].some(k => Number(rates[k]) > 0);
+  const pick = (nextSell, nextRent) => {
+    if (!nextSell && !nextRent) return; // a product has to be sold, rented, or both
+    patch({ mode: nextSell && nextRent ? 'both' : nextRent ? 'rent' : 'buy' });
+  };
+  const rateParts = [['hour', 'hour'], ['day', 'day'], ['week', 'week'], ['month', 'month']].filter(([k]) => Number(rates[k]) > 0).map(([k, l]) => `${rupees(rates[k])}/${l}`);
+  const noRates = rents && rateParts.length === 0;
+  const sale = saleFrom(product);
 
   return (
-    <div className="mt-3 p-3 rounded-xl border border-[#d6e6d6] bg-[#f6fbf7]">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="material-symbols-outlined text-base text-[#006d2f]">key</span>
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#3c4a3d]">Rental</p>
+    <div className="mt-3 p-3 rounded-xl border border-[#d6e6d6] bg-[#f6fbf7]" data-testid="rental-product-section">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+        <span className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#3c4a3d]">
+          <span className="material-symbols-outlined text-base text-[#006d2f]">key</span>Rental
+          <InfoTip text="Switch Sell and Rent on or off for this product. Turning Rent off hides renting from customers straight away, and your rates stay saved. At least one of the two must stay on." />
+        </span>
+        <Toggle label="Sell" checked={sells} disabled={sells && !rents} onChange={() => pick(!sells, rents)} />
+        <Toggle label="Rent" checked={rents} disabled={rents && !sells} onChange={() => pick(sells, !rents)} />
       </div>
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        {MODES.map(m => (
-          <button key={m.value} type="button" onClick={() => patch({ mode: m.value })}
-            className={`p-2 rounded-lg border-2 text-left ${mode === m.value ? 'border-[#006d2f] bg-white' : 'border-[#e0e3e6] bg-white hover:border-[#bbcbb9]'}`}>
-            <p className={`text-xs font-semibold ${mode === m.value ? 'text-[#006d2f]' : 'text-[#191c1e]'}`}>{m.title}</p>
-            <p className="text-[10px] text-[#556067]">{m.desc}</p>
-          </button>
-        ))}
-      </div>
-      {mode === 'rent' && (
-        <p className="text-[11px] text-[#556067] mb-3">Rent only hides the sale price from customers. The price stays saved here if you switch back.</p>
-      )}
-      {renting && (
+
+      {rents && (
         <>
-          <p className="text-[11px] text-[#556067] mb-2">Fill any of these. Leave the rest empty. The customer is charged the cheapest combination that covers the time they book.</p>
-          <div className="grid grid-cols-2 gap-2 mb-3">
-            <Num label="Per hour (₹)" value={rates.hour} onChange={(v) => setRate('hour', v)} />
-            <Num label="Per day (₹)" value={rates.day} onChange={(v) => setRate('day', v)} />
-            <Num label="Per week (₹)" value={rates.week} onChange={(v) => setRate('week', v)} />
-            <Num label="Per month (₹)" value={rates.month} onChange={(v) => setRate('month', v)} />
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3 mt-3">
+            <Field label="Per hour" suffix="₹" value={rates.hour} onChange={(v) => setRate('hour', v)} tip="Fill any of the four rates and leave the rest empty. The customer is charged the cheapest combination that covers the time they book." />
+            <Field label="Per day" suffix="₹" value={rates.day} onChange={(v) => setRate('day', v)} />
+            <Field label="Per week" suffix="₹" value={rates.week} onChange={(v) => setRate('week', v)} />
+            <Field label="Per month" suffix="₹" value={rates.month} onChange={(v) => setRate('month', v)} />
+            <Field label="Deposit" suffix="₹" value={r.deposit} onChange={(v) => patch({ deposit: v })} tip="Security deposit, refunded after the item is returned and checked." />
+            <Field label="Buffer" suffix="hrs" step={0.5} width="w-16" value={r.bufferHours} onChange={(v) => patch({ bufferHours: v })} tip="Time kept free after each return for cleaning or servicing." />
+            <Field label="Minimum" suffix="hrs" step={0.5} width="w-16" value={r.minHours} onChange={(v) => patch({ minHours: v })} tip="Shortest rental a customer can book." />
           </div>
-          {noRates && <p className="text-[11px] text-red-600 mb-2">Add at least one rental price, or this product cannot be rented.</p>}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <Num label="Security deposit (₹)" value={r.deposit} onChange={(v) => patch({ deposit: v })} hint="Refunded after return" />
-            <Num label="Buffer after return" suffix="hours" value={r.bufferHours} step={0.5} onChange={(v) => patch({ bufferHours: v })} hint="Cleaning or servicing time" />
-            <Num label="Minimum rental" suffix="hours" value={r.minHours} step={0.5} onChange={(v) => patch({ minHours: v })} />
-          </div>
-          <p className="text-[11px] text-[#8e9eab] mt-2">How many units you own is set in Store Admin, under Rentals, Inventory.</p>
+          {noRates && <p className="text-[11px] text-red-600 mt-2">Add at least one rental price, or customers cannot rent this product.</p>}
+          <p className="text-[11px] text-[#8e9eab] mt-2">How many units you own is set in Store Admin, under Rentals, Units.</p>
         </>
       )}
+
+      <div className="mt-3 pt-2 border-t border-[#d6e6d6] text-xs text-[#191c1e]" data-testid="rental-summary">
+        <span className="font-semibold text-[#3c4a3d]">Customer sees: </span>
+        {sells && <span>Buy {sale != null ? `from ${rupees(sale)}` : <em className="text-[#8e9eab]">add a price above</em>}</span>}
+        {sells && rents && <span className="mx-2 text-[#bbcbb9]">|</span>}
+        {rents && <span>Rent {rateParts.length ? rateParts.join(' · ') : <em className="text-[#8e9eab]">add a rate</em>}{Number(r.deposit) > 0 ? ` · deposit ${rupees(r.deposit)}` : ''}</span>}
+        {!rents && <span className="ml-2 text-[#8e9eab]">(renting is off for this product)</span>}
+        {!sells && <span className="ml-2 text-[#8e9eab]">(sale price hidden)</span>}
+      </div>
     </div>
   );
 }

@@ -2395,12 +2395,6 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                                  />
                                  <ProductQualityHint product={product} storeType={effectiveStoreType} />
                               </div>
-                              {can(effectiveStoreType, 'rent') && (
-                                <RentalProductSection
-                                  product={product}
-                                  onChange={(rental) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, rental } : p) } : cat))}
-                                />
-                              )}
                               <div className="flex flex-wrap items-center gap-4">
                                 <Toggle label="Apply same price to all sizes" checked={product.bulkPricing || false} onChange={() => toggleBulkPricing(category.id, product.id)} />
                                 <div className="flex items-center gap-2">
@@ -2737,6 +2731,12 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                               </div>
                             );
                           })}
+                          {can(effectiveStoreType, 'rent') && (
+                            <RentalProductSection
+                              product={product}
+                              onChange={(rental) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, rental } : p) } : cat))}
+                            />
+                          )}
                         </div>
                         )}
                       </Card>
