@@ -7,6 +7,7 @@ import StoreBuilderLayout from './StoreBuilderLayout';
 import Card from '../Common/Card';
 import Input from '../Common/Input';
 import imageService from '../../services/imageService';
+import { STORE_TYPES, selectableStoreTypes } from '../../utils/storeTypes';
 
 // ✅ HSL Color Picker bottom sheet component
 const HslColorPicker = ({ label, colorKey, value, hsl, onHslChange, onChange, onClose, hexToHsl, hslToHex }) => {
@@ -778,11 +779,8 @@ const Step1_BrandSetup = () => {
       {/* Store Type */}
       <div className="mb-6">
         <label className="font-label-md text-label-md text-[#3c4a3d] uppercase tracking-wider text-xs block mb-3">Store Type</label>
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            { value: 'product', icon: '🛍️', title: 'Product Store', desc: 'Sell physical goods with cart & delivery' },
-            { value: 'service', icon: '💆', title: 'Service Store', desc: 'Offer appointments, sessions or home visits' },
-          ].map(({ value, icon, title, desc }) => (
+        <div className={`grid gap-3 ${selectableStoreTypes(storeType).length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {selectableStoreTypes(storeType).map((value) => ({ value, icon: STORE_TYPES[value].icon, title: STORE_TYPES[value].label, desc: STORE_TYPES[value].desc })).map(({ value, icon, title, desc }) => (
             <button
               key={value}
               type="button"

@@ -273,7 +273,12 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                 <div style={{ textAlign: 'right', flexShrink: 0 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                         {/* Store type badge */}
-                        {store.store_type === 'service' ? (
+                        {store.store_type === 'rental' ? (
+                            <span style={{ ...s.statusBadge, background: '#fff7ed', color: '#c2410c', border: '1px solid #fed7aa' }}>
+                                <span className="material-symbols-outlined" style={{ fontSize: 13 }}>key</span>
+                                Rent &amp; Sell
+                            </span>
+                        ) : store.store_type === 'service' ? (
                             <span style={{ ...s.statusBadge, background: '#eff6ff', color: '#1d4ed8', border: '1px solid #bfdbfe' }}>
                                 <span className="material-symbols-outlined" style={{ fontSize: 13 }}>handyman</span>
                                 Service
