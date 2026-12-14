@@ -14,6 +14,8 @@ import Toggle from '../Common/Toggle';
 import { ProductQualityHint } from './SeoQuality';
 import ProductDescriptionAI from './ProductDescriptionAI';
 import imageService from '../../services/imageService';
+import { RentalStoreSettings, RentalProductSection } from './RentalSections';
+import { can } from '../../utils/storeTypes';
 
 // ✅ Image Guideline Component
 const ImageGuidelineBadge = ({ size, format, maxSize, ratio }) => (
@@ -55,7 +57,7 @@ const ImageError = ({ error }) => {
 const Step2_ProductConfig = () => {
   const navigate = useNavigate();
   // ✅ FIX: Destructure `currentStoreId` instead of `storeId`!
-  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore, pendingDeletes, setPendingDeletes } = useStoreBuilder();
+  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore, pendingDeletes, setPendingDeletes, rentalData, updateRentalData } = useStoreBuilder();
   const effectiveStoreType = storeType || 'product';
 
   const [bookingSettings, setBookingSettings] = React.useState({
@@ -1923,6 +1925,10 @@ Continue?`;
         </div>
       </Card>
 
+      {can(effectiveStoreType, 'rent') && (
+        <RentalStoreSettings data={rentalData} onChange={updateRentalData} />
+      )}
+
       {/* Categories Section */}
       <Card className="mb-6">
         <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
@@ -2389,6 +2395,12 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                                  />
                                  <ProductQualityHint product={product} storeType={effectiveStoreType} />
                               </div>
+                              {can(effectiveStoreType, 'rent') && (
+                                <RentalProductSection
+                                  product={product}
+                                  onChange={(rental) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, rental } : p) } : cat))}
+                                />
+                              )}
                               <div className="flex flex-wrap items-center gap-4">
                                 <Toggle label="Apply same price to all sizes" checked={product.bulkPricing || false} onChange={() => toggleBulkPricing(category.id, product.id)} />
                                 <div className="flex items-center gap-2">

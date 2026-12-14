@@ -198,6 +198,7 @@ export const StoreBuilderProvider = ({ children }) => {
     // Customer reviews (shown on product pages; asked for after delivery)
     const DEFAULT_REVIEW_DATA = { enabled: true, askAfterHours: 24, requireComment: false, criteria: [] };
     const [reviewData, setReviewData] = useState(DEFAULT_REVIEW_DATA);
+    const [rentalData, setRentalData] = useState({});
 
     // Uploaded images tracking
     const [uploadedImages, setUploadedImages] = useState({
@@ -274,6 +275,10 @@ export const StoreBuilderProvider = ({ children }) => {
 
     const updateReviewData = (data) => {
         setReviewData(prev => ({ ...prev, ...data }));
+    };
+
+    const updateRentalData = (data) => {
+        setRentalData(prev => ({ ...prev, ...data }));
     };
 
     const addProductImages = (productId, images) => {
@@ -456,6 +461,8 @@ export const StoreBuilderProvider = ({ children }) => {
                 profileSettings: profileData,
                 returnSettings: returnData,
                 reviewSettings: reviewData,
+                // Rental settings travel only with rental stores; the backend ignores them otherwise.
+                rentalSettings: storeType === 'rental' ? rentalData : undefined,
                 images: uploadedImages || {},
                 lastBuilderStep: currentStep,
                 storeType: storeType,
@@ -650,6 +657,7 @@ export const StoreBuilderProvider = ({ children }) => {
             setProfileData({});
             setReturnData({});
             setReviewData(DEFAULT_REVIEW_DATA);
+            setRentalData({});
 
             // ✅ Set store ID
             setCurrentStoreId(storeId);
@@ -758,6 +766,10 @@ export const StoreBuilderProvider = ({ children }) => {
                 setReviewData({ ...DEFAULT_REVIEW_DATA, ...config.reviews });
             }
 
+            if (config.rental) {
+                setRentalData(config.rental);
+            }
+
             // Populate booking settings (service stores)
             if (config.booking) {
                 setProductData(prev => ({ ...prev, bookingSettings: config.booking }));
@@ -855,6 +867,7 @@ export const StoreBuilderProvider = ({ children }) => {
         profileData,
         returnData,
         reviewData,
+        rentalData,
         uploadedImages,
         currentStoreId,
         currentSubdomain,
@@ -873,6 +886,7 @@ export const StoreBuilderProvider = ({ children }) => {
         setProfileData,
         setReturnData,
         setReviewData,
+        setRentalData,
         setCurrentStep,
         pendingDeletes,
         setPendingDeletes,
@@ -887,6 +901,7 @@ export const StoreBuilderProvider = ({ children }) => {
         updateProfileData,
         updateReturnData,
         updateReviewData,
+        updateRentalData,
         // Image functions
         addProductImages,
         removeProductImage,
