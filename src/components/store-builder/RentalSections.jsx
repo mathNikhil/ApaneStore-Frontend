@@ -53,10 +53,8 @@ export function RentalStoreSettings({ data, onChange }) {
         <Toggle label="Accept rental requests" checked={!!d.enabled} onChange={() => set('enabled', !d.enabled)} />
       </div>
       <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
-        <Field width="w-14" label="Advance" suffix="%" max={100} value={d.advancePercent} onChange={(v) => set('advancePercent', v)}
-          tip="Percent of the rental price asked at booking, together with the product's security deposit. 0 means no advance." />
         <Field width="w-14" label="Late fee / day" suffix="%" max={500} value={d.lateFeePercent} onChange={(v) => set('lateFeePercent', v)}
-          tip="Percent of the product's daily rate, charged for each started day after the grace period." />
+          tip="Percent of the product's daily rate, charged for each started day after the grace period. Rent, late fee and damage are all taken from the customer's security deposit when the item is returned." />
         <Field width="w-14" label="Grace" suffix="hrs" max={168} value={d.graceHours} onChange={(v) => set('graceHours', v)}
           tip="Time after the rental ends to hand the item back before late fees start. It applies only if the customer asked for the return before the rental ended." />
         <Field width="w-14" label="Request expiry" suffix="hrs" min={1} max={168} value={d.pendingExpiryHours} onChange={(v) => set('pendingExpiryHours', v)}
@@ -105,6 +103,7 @@ export function RentalProductSection({ product, onChange }) {
   const rates = r.rates || {};
   const sells = mode === 'buy' || mode === 'both';
   const rents = mode === 'rent' || mode === 'both';
+  const depMode = ['fixed', 'percent', 'multiplier'].includes(r.depositMode) ? r.depositMode : 'fixed';
   const patch = (p) => onChange({ ...r, mode, ...p });
   const setRate = (k, v) => patch({ rates: { ...rates, [k]: v } });
   const pick = (nextSell, nextRent) => {
@@ -133,10 +132,27 @@ export function RentalProductSection({ product, onChange }) {
             <Field label="Per day" suffix="₹" value={rates.day} onChange={(v) => setRate('day', v)} />
             <Field label="Per week" suffix="₹" value={rates.week} onChange={(v) => setRate('week', v)} />
             <Field label="Per month" suffix="₹" value={rates.month} onChange={(v) => setRate('month', v)} />
-            <Field label="Deposit" suffix="₹" value={r.deposit} onChange={(v) => patch({ deposit: v })} tip="Security deposit, refunded after the item is returned and checked." />
+            <div className="flex flex-col">
+              <span className={lab}>Deposit method<InfoTip text="How the security deposit is worked out. Fixed: one amount. Percent of item value: for costly items, usually 20 to 50 percent. Days of rent: a quick rule of thumb, with a cap. It does not change with how long the item is rented. Rent, late fee and damage are taken from it at return." /></span>
+              <select className={`${box} w-44 mt-1`} value={depMode} onChange={(e) => patch({ depositMode: e.target.value })} data-testid="deposit-mode">
+                <option value="fixed">Fixed amount</option>
+                <option value="percent">Percent of item value</option>
+                <option value="multiplier">Days of rent</option>
+              </select>
+            </div>
+            {depMode === 'fixed' && <Field label="Deposit" suffix="₹" value={r.deposit} onChange={(v) => patch({ deposit: v })} tip="Per item. Refunded after the item is returned and checked." />}
+            {depMode === 'percent' && <>
+              <Field label="Deposit" suffix="% of value" width="w-16" max={500} value={r.depositPercent} onChange={(v) => patch({ depositPercent: v })} tip="Share of the item's value held as deposit, per item." />
+              <Field label="Item value" suffix="₹" value={r.itemValue} onChange={(v) => patch({ itemValue: v })} tip="What it costs you to replace the item. Leave empty to use the price you sell it at, for the size the customer picks." />
+            </>}
+            {depMode === 'multiplier' && <>
+              <Field label="Deposit" suffix="x daily rent" width="w-16" step={0.5} max={100} value={r.depositMultiplier} onChange={(v) => patch({ depositMultiplier: v })} tip="For example 2 means two days of the daily rate." />
+              <Field label="Cap" suffix="₹" value={r.depositCap} onChange={(v) => patch({ depositCap: v })} tip="Highest deposit allowed. Leave empty for no cap." />
+            </>}
             <Field label="Buffer" suffix="hrs" step={0.5} width="w-16" value={r.bufferHours} onChange={(v) => patch({ bufferHours: v })} tip="Time kept free after each return for cleaning or servicing." />
             <Field label="Minimum" suffix="hrs" step={0.5} width="w-16" value={r.minHours} onChange={(v) => patch({ minHours: v })} tip="Shortest rental a customer can book." />
           </div>
+          {depMode === 'percent' && !(Number(r.itemValue) > 0) && sale == null && <p className="text-[11px] text-red-600 mt-2">Add an item value or a sale price, or the deposit will be zero.</p>}
           {noRates && <p className="text-[11px] text-red-600 mt-2">Add at least one rental price, or customers cannot rent this product.</p>}
           <p className="text-[11px] text-[#8e9eab] mt-2">How many units you own is set in Store Admin, under Rentals, Units.</p>
         </>
@@ -146,7 +162,7 @@ export function RentalProductSection({ product, onChange }) {
         <span className="font-semibold text-[#3c4a3d]">Customer sees: </span>
         {sells && <span>Buy {sale != null ? `from ${rupees(sale)}` : <em className="text-[#8e9eab]">add a price above</em>}</span>}
         {sells && rents && <span className="mx-2 text-[#bbcbb9]">|</span>}
-        {rents && <span>Rent {rateParts.length ? rateParts.join(' · ') : <em className="text-[#8e9eab]">add a rate</em>}{Number(r.deposit) > 0 ? ` · deposit ${rupees(r.deposit)}` : ''}</span>}
+        {rents && <span>Rent {rateParts.length ? rateParts.join(' · ') : <em className="text-[#8e9eab]">add a rate</em>}{depMode === 'fixed' && Number(r.deposit) > 0 ? ` · deposit ${rupees(r.deposit)}` : ''}{depMode === 'percent' && Number(r.depositPercent) > 0 ? ` · deposit ${r.depositPercent}% of value` : ''}{depMode === 'multiplier' && Number(r.depositMultiplier) > 0 ? ` · deposit ${r.depositMultiplier}x daily rent` : ''}</span>}
         {!rents && <span className="ml-2 text-[#8e9eab]">(renting is off for this product)</span>}
         {!sells && <span className="ml-2 text-[#8e9eab]">(sale price hidden)</span>}
       </div>
