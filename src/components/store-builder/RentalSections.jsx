@@ -9,7 +9,7 @@ const box = 'px-2 py-1.5 bg-[#f2f4f7] rounded-lg border border-[#bbcbb9] text-sm
 const lab = 'text-[11px] font-semibold uppercase tracking-wide text-[#3c4a3d]';
 
 export const RENTAL_DEFAULTS = {
-  enabled: false, advancePercent: 0, lateFeePercent: 0, graceHours: 24,
+  enabled: false, advancePercent: 0, lateFeePercent: 0, graceHours: 24, handoverMode: 'walkin',
   pendingExpiryHours: 24, autoCloseDays: 7, autoAcceptHours: 12, terms: '',
 };
 
@@ -65,6 +65,19 @@ export function RentalStoreSettings({ data, onChange }) {
           tip="A rental closes by itself this many days (7 to 10) after the deposit refund, if no problem is raised." />
         <Field width="w-14" label="Auto-accept" suffix="hrs" min={1} max={72} value={d.autoAcceptHours} onChange={(v) => set('autoAcceptHours', v)}
           tip="If the customer does not confirm receipt within this many hours of delivery, it counts as accepted." />
+      </div>
+      <div className="mt-4">
+        <span className={lab}>Delivery and pickup<InfoTip text="Decides when the rental clock starts. The customer's chosen length is kept, and the period counts from the moment they receive the item." /></span>
+        <div className="mt-1 grid gap-2 sm:grid-cols-3">
+          {[['walkin', 'Walk-in store', 'Customer collects and returns at your store. The clock starts when you hand it over.'],
+            ['company_delivery', 'We deliver and collect (our cost)', 'You drop it and pick it up at your cost. The clock starts when you mark it delivered.'],
+            ['customer_delivery', 'We deliver and collect (customer pays)', 'You drop it and pick it up, charged to the customer. The clock starts when you mark it delivered.']].map(([k, t, note]) => (
+            <label key={k} className="flex items-start gap-2 p-2 rounded-lg border cursor-pointer" style={{ borderColor: d.handoverMode === k ? '#006d2f' : '#bbcbb9', background: d.handoverMode === k ? '#f0fdf4' : '#fff' }}>
+              <input type="radio" name="handoverMode" checked={d.handoverMode === k} onChange={() => set('handoverMode', k)} className="mt-1" />
+              <span><span className="block text-sm font-semibold text-[#191c1e]">{t}</span><span className="block text-xs text-[#3c4a3d]">{note}</span></span>
+            </label>))}
+        </div>
+        <p className="text-xs text-[#3c4a3d] mt-1">Return within the grace period after the rental ends: no late fee. After the grace period, the late fee starts. Delivery charges are not collected here; agree them with the customer.</p>
       </div>
       <div className="mt-4">
         <span className={lab}>Rental terms<InfoTip text="Shown to the customer when they book. Cover item condition, damage, late return and who pays for courier damage." /></span>
