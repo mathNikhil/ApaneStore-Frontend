@@ -97,6 +97,28 @@ function saleFrom(product) {
   return Math.round(Math.min(...prices) * (1 - disc / 100) * 100) / 100;
 }
 
+// Rate sheet check. When the week or month rate is too cheap compared with the day rate, the last days of that
+// period all cost the same, so customers book the whole period and keep the item longer than they need.
+// Returns amber warnings; never blocks saving.
+export function rentRateGaps(rates) {
+  const day = Number(rates && rates.day), week = Number(rates && rates.week), month = Number(rates && rates.month);
+  const out = [];
+  if (!(day > 0)) return out;
+  const rs = (n) => '₹' + Math.round(n).toLocaleString('en-IN');
+  if (week > 0) {
+    const from = Math.min(7, Math.ceil(week / day));
+    if (week < day * 5) out.push({ key: 'week', text: `Week rate is only ${(week / day).toFixed(1)} times the day rate, so customers pay the same from day ${from} to day 7 and will book the full week. Aim for 5 to 6 times the day rate (${rs(day * 5)} to ${rs(day * 6)}).` });
+  }
+  if (month > 0) {
+    // cheapest way to cover d days without the month rate, using the day and week rates
+    const best = [0];
+    for (let d = 1; d <= 30; d++) { best[d] = best[d - 1] + day; if (week > 0) best[d] = Math.min(best[d], best[Math.max(0, d - 7)] + week); }
+    let from = 31; for (let d = 1; d <= 30; d++) if (best[d] >= month) { from = d; break; }
+    if (from < 20) out.push({ key: 'month', text: `Month rate is cheap: customers pay the same from day ${from} to day 30, so they will keep the item ${30 - from} extra days for free. Aim for about 20 to 22 times the day rate (${rs(day * 20)} to ${rs(day * 22)}).` });
+  }
+  return out;
+}
+
 export function RentalProductSection({ product, onChange }) {
   const r = product.rental || {};
   const mode = ['buy', 'rent', 'both'].includes(r.mode) ? r.mode : 'buy';
@@ -110,6 +132,7 @@ export function RentalProductSection({ product, onChange }) {
     if (!nextSell && !nextRent) return; // a product has to be sold, rented, or both
     patch({ mode: nextSell && nextRent ? 'both' : nextRent ? 'rent' : 'buy' });
   };
+  const rateGaps = rentRateGaps(rates);
   const rateParts = [['hour', 'hour'], ['day', 'day'], ['week', 'week'], ['month', 'month']].filter(([k]) => Number(rates[k]) > 0).map(([k, l]) => `${rupees(rates[k])}/${l}`);
   const noRates = rents && rateParts.length === 0;
   const sale = saleFrom(product);
@@ -153,8 +176,9 @@ export function RentalProductSection({ product, onChange }) {
             <Field label="Minimum" suffix="hrs" step={0.5} width="w-16" value={r.minHours} onChange={(v) => patch({ minHours: v })} tip="Shortest rental a customer can book." />
           </div>
           {depMode === 'percent' && !(Number(r.itemValue) > 0) && sale == null && <p className="text-[11px] text-red-600 mt-2">Add an item value or a sale price, or the deposit will be zero.</p>}
+          {rateGaps.map((g) => <p key={g.key} className="text-[11px] text-amber-700 mt-2" data-testid={`rate-gap-${g.key}`}>{g.text}</p>)}
           {noRates && <p className="text-[11px] text-red-600 mt-2">Add at least one rental price, or customers cannot rent this product.</p>}
-          <p className="text-[11px] text-[#8e9eab] mt-2">How many units you own is set in Store Admin, under Rentals, Units.</p>
+          <p className="text-[11px] text-[#8e9eab] mt-2">How many units you own: use the rent_instock column in your Excel file, or set it in Store Admin under Rentals, Stock.</p>
         </>
       )}
 
