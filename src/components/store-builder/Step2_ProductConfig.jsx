@@ -534,7 +534,8 @@ const Step2_ProductConfig = () => {
   const pendingInventoryUpdates = React.useRef([]);
 
   // Rental columns (optional, rental stores only). Old files without them import exactly as before.
-  const RENT_COLS = ['mode', 'rent_per_hour', 'rent_per_day', 'rent_per_week', 'rent_per_month', 'rent_deposit', 'rent_buffer_hours', 'rent_min_hours'];
+  const RENT_COLS = ['mode', 'rent_per_hour', 'rent_per_day', 'rent_per_week', 'rent_per_month', 'rent_deposit', 'rent_buffer_hours', 'rent_min_hours',
+    'rent_instock', 'low_stock_buy', 'low_stock_rent', 'deposit_method', 'deposit_percent', 'deposit_multiplier', 'deposit_cap', 'item_value'];
   const rentalStore = can(effectiveStoreType, 'rent');
   // get(col) returns the raw cell text for a column, or undefined if the file has no such column.
   const readRentalCells = (get, rowNo, errors) => {
@@ -560,6 +561,21 @@ const Step2_ProductConfig = () => {
     const dep = numCell('rent_deposit', 'rent_deposit'); if (dep !== undefined) out.deposit = dep;
     const buf = numCell('rent_buffer_hours', 'rent_buffer_hours'); if (buf !== undefined) out.bufferHours = buf;
     const min = numCell('rent_min_hours', 'rent_min_hours'); if (min !== undefined) out.minHours = min;
+    // Whole units only. rent_instock is per row (size); the low-stock numbers are per product.
+    const whole = (col) => { const n = numCell(col, col); return n === undefined ? undefined : Math.floor(n); };
+    const rin = whole('rent_instock'); if (rin !== undefined) out.rentInStock = rin;
+    const lb = whole('low_stock_buy'); if (lb !== undefined) out.lowStockBuy = lb;
+    const lr = whole('low_stock_rent'); if (lr !== undefined) out.lowStockRent = lr;
+    if (cells.deposit_method) {
+      const dm = cells.deposit_method.toLowerCase().replace(/\s+/g, '');
+      const map = { fixed: 'fixed', flat: 'fixed', percent: 'percent', percentage: 'percent', multiplier: 'multiplier', multiple: 'multiplier' };
+      if (!map[dm]) errors.push(`Row ${rowNo}: deposit_method must be fixed, percent or multiplier (found "${cells.deposit_method}")`);
+      else out.depositMode = map[dm];
+    }
+    const dp = numCell('deposit_percent', 'deposit_percent'); if (dp !== undefined) out.depositPercent = dp;
+    const dmul = numCell('deposit_multiplier', 'deposit_multiplier'); if (dmul !== undefined) out.depositMultiplier = dmul;
+    const dcap = numCell('deposit_cap', 'deposit_cap'); if (dcap !== undefined) out.depositCap = dcap;
+    const iv = numCell('item_value', 'item_value'); if (iv !== undefined) out.itemValue = iv;
     if (!out.mode && Object.keys(out.rates).length) out.mode = 'both'; // rates given, no mode: sell and rent
     return out;
   };
@@ -643,13 +659,20 @@ const Step2_ProductConfig = () => {
       // A product that can be rented needs at least one rate (in this file, or already saved on the product).
       if (rentalStore) {
         const seen = new Set();
+        // Group once (a 2,000 product file used to freeze the tab for 40 s here)
+        const fileRate = new Map(); // product name -> true when any row of it carries a rate
+        csvRows.forEach(x => {
+          const k = x.prodName.toLowerCase();
+          if (x.rent && Object.values(x.rent.rates).some(v => v > 0)) fileRate.set(k, true);
+        });
+        const savedByName = new Map();
+        categories.forEach(c => (c.products || []).forEach(p => { const k = String(p.name || '').toLowerCase(); if (!savedByName.has(k)) savedByName.set(k, p); }));
         csvRows.forEach((r, i) => {
           if (!r.rent || !r.rent.mode || r.rent.mode === 'buy') return;
           const key = r.prodName.toLowerCase();
           if (seen.has(key)) return;
-          const rowsOfProd = csvRows.filter(x => x.prodName.toLowerCase() === key && x.rent);
-          const fileHasRate = rowsOfProd.some(x => Object.values(x.rent.rates).some(v => v > 0));
-          const saved = categories.flatMap(c => c.products).find(p => p.name.toLowerCase() === key);
+          const fileHasRate = fileRate.get(key) === true;
+          const saved = savedByName.get(key);
           const savedHasRate = saved && saved.rental && Object.values(saved.rental.rates || {}).some(v => Number(v) > 0);
           if (!fileHasRate && !savedHasRate) { rentErrors.push(`"${r.prodName}": mode is ${r.rent.mode} but no rent_per_hour/day/week/month rate is given`); seen.add(key); }
         });
@@ -664,8 +687,9 @@ const Step2_ProductConfig = () => {
       // Count what will change for confirmation
       const csvProductNames = [...new Set(csvRows.map(r => r.prodName.toLowerCase()))];
       const existingProductNames = categories.flatMap(c => c.products.map(p => p.name.toLowerCase()));
-      const toArchive = existingProductNames.filter(n => !csvProductNames.includes(n));
-      const toCreate = csvProductNames.filter(n => !existingProductNames.includes(n));
+      const csvNameSet = new Set(csvProductNames), existingNameSet = new Set(existingProductNames);
+      const toArchive = existingProductNames.filter(n => !csvNameSet.has(n));
+      const toCreate = csvProductNames.filter(n => !existingNameSet.has(n));
 
       const msg = `CSV Upload Summary:
 - ${toCreate.length} new product(s) will be created
@@ -681,6 +705,7 @@ Continue?`;
 
       // Build inventorySnapshot OUTSIDE setCategories to avoid React async issues
       const inventorySnapshot = [];
+      const rentStockImported = rentalStore && csvRows.some(r => r.rent && r.rent.rentInStock !== undefined);
       const importStamp = Date.now();
       const stockOf = (v) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.max(0, n) : 0; };
       const updatedCategories = (() => {
@@ -689,27 +714,31 @@ Continue?`;
         // Archive products not in CSV
         updated.forEach(cat => {
           cat.products.forEach(prod => {
-            if (!csvProductNames.includes(prod.name.toLowerCase())) {
+            if (!csvNameSet.has(prod.name.toLowerCase())) {
               prod._archived = true;
             }
           });
           cat.products = cat.products.filter(p => !p._archived);
         });
 
-        // Add/update from CSV
+        // Add/update from CSV (name lookups are indexed so a 30,000 row file stays fast)
+        const catIdx = new Map(updated.map(c => [String(c.name).toLowerCase(), c]));
+        const prodIdx = new Map(); // cat object -> Map(lower name -> product)
+        const prodMapOf = (c) => { let m = prodIdx.get(c); if (!m) { m = new Map(); c.products.forEach(p => m.set(String(p.name).toLowerCase(), p)); prodIdx.set(c, m); } return m; };
         for (const row of csvRows) {
           const { catName, prodName, varName, size, unit, price, inStock, csvSizeId } = row;
 
-          let cat = updated.find(c => c.name.toLowerCase() === catName.toLowerCase());
+          let cat = catIdx.get(catName.toLowerCase());
           if (!cat) {
             cat = { id: generateId(), name: catName, image: null, products: [] };
-            updated.push(cat);
+            updated.push(cat); catIdx.set(catName.toLowerCase(), cat);
           }
 
-          let prod = cat.products.find(p => p.name.toLowerCase() === prodName.toLowerCase());
+          const pm = prodMapOf(cat);
+          let prod = pm.get(prodName.toLowerCase());
           if (!prod) {
             prod = { id: generateId(), name: prodName, description: '', images: [], bulkPricing: false, discount: 0, gstRate: row.gstRate ?? null, hsnCode: row.hsnCode ?? null, variations: [] };
-            cat.products.push(prod);
+            cat.products.push(prod); pm.set(prodName.toLowerCase(), prod);
           } else {
             if (row.gstRate !== null && row.gstRate !== undefined) prod.gstRate = row.gstRate;
             if (row.hsnCode !== null && row.hsnCode !== undefined) prod.hsnCode = row.hsnCode;
@@ -719,10 +748,16 @@ Continue?`;
             const old = prod.rental || {};
             const next = { ...old, rates: { ...(old.rates || {}), ...row.rent.rates } };
             if (row.rent.mode) next.mode = row.rent.mode;
-            if (!next.mode) next.mode = 'both';
-            ['deposit', 'bufferHours', 'minHours'].forEach(k => { if (row.rent[k] !== undefined) next[k] = row.rent[k]; });
+            if (!next.mode) next.mode = Object.keys(next.rates).length ? 'both' : 'buy';
+            ['deposit', 'bufferHours', 'minHours', 'depositMode', 'depositPercent', 'depositMultiplier', 'depositCap', 'itemValue'].forEach(k => { if (row.rent[k] !== undefined) next[k] = row.rent[k]; });
             prod.rental = next;
+            // Low-stock numbers are per product; stamped so an edit made later in store admin is not overwritten by an old save
+            if (row.rent.lowStockBuy !== undefined) { prod.lowStockBuy = row.rent.lowStockBuy; prod.lowStockSetAt = importStamp; }
+            if (row.rent.lowStockRent !== undefined) { prod.lowStockRent = row.rent.lowStockRent; prod.lowStockSetAt = importStamp; }
           }
+          const rentStockFor = (sz) => { // rent_instock only counts for products that can be rented
+            if (row.rent && row.rent.rentInStock !== undefined && prod.rental && prod.rental.mode !== 'buy') { sz.rentInStock = row.rent.rentInStock; sz.rentStockSetAt = importStamp; }
+          };
 
           let vari = prod.variations.find(v => v.name.toLowerCase() === varName.toLowerCase());
           if (!vari) {
@@ -736,22 +771,25 @@ Continue?`;
               const sizeId = csvSizeId || generateId();
               const newSize = { id: sizeId, size, unit, price };
               if (inStock !== '') { newSize.inStock = stockOf(inStock); newSize.stockSetAt = importStamp; inventorySnapshot.push(newSize); }
+              rentStockFor(newSize);
               vari.sizes.push(newSize);
-            } else if (inStock !== '') {
-              sizeExists.inStock = stockOf(inStock);
-              sizeExists.stockSetAt = importStamp;
-              inventorySnapshot.push(sizeExists);
+            } else {
+              if (inStock !== '') {
+                sizeExists.inStock = stockOf(inStock);
+                sizeExists.stockSetAt = importStamp;
+                inventorySnapshot.push(sizeExists);
+              }
+              rentStockFor(sizeExists);
             }
             const existingSize = vari.sizes.find(s => s.size === size && s.unit === unit);
             if (existingSize && price) existingSize.price = price;
-          } else if (inStock !== '') {
+          } else if (inStock !== '' || (row.rent && row.rent.rentInStock !== undefined)) {
             // Row without a size: keep one default size so the stock has somewhere to live
             let def = vari.sizes.find(s => !s.size);
             if (!def) { def = { id: generateId(), size: '', unit: '', price }; vari.sizes.push(def); }
-            def.inStock = stockOf(inStock);
-            def.stockSetAt = importStamp;
+            if (inStock !== '') { def.inStock = stockOf(inStock); def.stockSetAt = importStamp; inventorySnapshot.push(def); }
+            rentStockFor(def);
             if (price) def.price = price;
-            inventorySnapshot.push(def);
           }
         }
         return updated;
@@ -764,7 +802,7 @@ Continue?`;
 
       // Stock now travels inside the store config (size.inStock). One save pushes it
       // to the inventory table on the server - no timer, no name matching.
-      if (inventorySnapshot.length > 0 && currentStoreId) setSaveRequested(true);
+      if ((inventorySnapshot.length > 0 || rentStockImported) && currentStoreId) setSaveRequested(true);
 
       alert('Products imported successfully!');
     };
@@ -784,12 +822,13 @@ Continue?`;
     } catch(err) { console.warn('Could not fetch inventory:', err); }
 
     const rentalCols = can(effectiveStoreType, 'rent');
-    const rentHead = rentalCols ? ['mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours'] : [];
+    const rentHead = rentalCols ? ['mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours','low_stock_buy','low_stock_rent','deposit_method','deposit_percent','deposit_multiplier','deposit_cap','item_value','rent_instock'] : [];
     const rentCells = (prod) => {
       if (!rentalCols) return [];
       const r = prod.rental || {}; const rt = r.rates || {};
       const v = (x) => (x === undefined || x === null ? '' : x);
-      return [r.mode || 'buy', v(rt.hour), v(rt.day), v(rt.week), v(rt.month), v(r.deposit), v(r.bufferHours), v(r.minHours)];
+      // rent_instock is left empty on purpose: empty means "no change" when the file is uploaded again
+      return [r.mode || 'buy', v(rt.hour), v(rt.day), v(rt.week), v(rt.month), v(r.deposit), v(r.bufferHours), v(r.minHours), v(prod.lowStockBuy), v(prod.lowStockRent), v(r.depositMode), v(r.depositPercent), v(r.depositMultiplier), v(r.depositCap), v(r.itemValue), ''];
     };
     const rows = [['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','size_id', ...rentHead]];
     categories.forEach(cat => {
@@ -823,11 +862,11 @@ Continue?`;
 
   const downloadCSVTemplate = async () => {
     const rows = can(effectiveStoreType, 'rent') ? [
-      ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours'],
-      ['Hospital Beds','Hospital Bed','Standard','','','45000','12','9402','4','both','','900','5000','16000','10000','4','24'],
-      ['Hospital Beds','Hospital Bed','Electric','','','78000','12','9402','2','both','','1400','8000','25000','15000','4','24'],
-      ['Mobility','Wheelchair','Foldable','','','','5','8713','10','rent','50','300','1500','4500','2000','2','4'],
-      ['Mobility','Walking Stick','Steel','','','350','12','9021','40','buy','','','','','','',''],
+      ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','mode','rent_per_hour','rent_per_day','rent_per_week','rent_per_month','rent_deposit','rent_buffer_hours','rent_min_hours','rent_instock','low_stock_buy','low_stock_rent','deposit_method','deposit_percent','deposit_multiplier','deposit_cap','item_value'],
+      ['Hospital Beds','Hospital Bed','Standard','','','45000','12','9402','4','both','','900','5000','16000','10000','4','24','6','2','2','fixed','','','',''],
+      ['Hospital Beds','Hospital Bed','Electric','','','78000','12','9402','2','both','','1400','8000','25000','','4','24','3','2','2','percent','25','','','78000'],
+      ['Mobility','Wheelchair','Foldable','','','','5','8713','','rent','50','300','1500','4500','2000','2','4','10','','3','fixed','','','',''],
+      ['Mobility','Walking Stick','Steel','','','350','12','9021','40','buy','','','','','','','','','5','','','','','',''],
     ] : [
       ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock'],
       ['Shoes','Leather Shoes','Black','7','UK','654','5','6403','50'],
