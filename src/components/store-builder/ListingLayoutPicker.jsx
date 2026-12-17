@@ -1,11 +1,12 @@
 import React from 'react';
 
 // Which layouts a store can really use today. Flip a layout to true when it is built.
-export const LAYOUT_READY = { classic: true, bento: true, quickorder: true, marketplace: true, split: true };
+export const LAYOUT_READY = { classic: true, bento: true, showcase: true, quickorder: true, marketplace: true, split: true };
 
 export const LISTING_LAYOUTS = [
   { id: 'classic',     name: 'Classic',         min: 50,  max: 1000, why: 'Image-first grid. Good all-rounder.' },
   { id: 'bento',       name: 'Bento Box',       min: 10,  max: 60,   why: 'Mixed-size tiles that show off a small range.' },
+  { id: 'showcase',    name: 'Showcase Bento',  min: 6,   max: 40,   why: 'Big full-picture tiles. A small arrow opens the product details.' },
   { id: 'quickorder',  name: 'Quick-Order List', min: 100, max: 5000, why: 'Compact rows. Fast repeat and bulk ordering.' },
   { id: 'marketplace', name: 'Marketplace & Deals', min: 100, max: 2000, why: 'Category icons on top, deals and discounts up front.' },
   { id: 'split',       name: 'Split-Screen',    min: 200, max: 5000, why: 'Category list on the side. Best with many categories.' },
@@ -35,6 +36,13 @@ const Thumb = ({ id }) => {
       <Box x={44} y={40} w={34} h={17} /><rect x={47} y={43} width={14} height={11} rx="1" fill={G} />
       <Box x={82} y={40} w={32} h={17} /><rect x={85} y={43} width={14} height={11} rx="1" fill={G} />
       <Box x={44} y={61} w={70} h={15} /><rect x={47} y={64} width={12} height={9} rx="1" fill={G} /><rect x={96} y={67} width={14} height={4} rx="1" fill={A} />
+    </>);
+  } else if (id === 'showcase') {
+    body = (<>
+      <rect x={6} y={6} width={52} height={68} rx="4" fill={G} /><circle cx={50} cy={66} r={5} fill="#0f172a" /><rect x={10} y={60} width={22} height={3} fill={W} /><rect x={10} y={66} width={14} height={3} fill={W} />
+      <rect x={62} y={6} width={52} height={32} rx="4" fill={D} /><circle cx={106} cy={30} r={4} fill="#0f172a" />
+      <rect x={62} y={42} width={25} height={32} rx="4" fill={G} /><circle cx={80} cy={66} r={3.5} fill="#0f172a" />
+      <rect x={91} y={42} width={23} height={32} rx="4" fill={D} /><circle cx={107} cy={66} r={3.5} fill="#0f172a" />
     </>);
   } else if (id === 'quickorder') {
     body = (<>
@@ -71,7 +79,7 @@ const ListingLayoutPicker = ({ value, onChange, productCount = 0 }) => (
     </p>
     {/* One row of five. On a narrow screen the row scrolls sideways instead of wrapping. */}
     <div role="radiogroup" aria-label="Product list layout" className="overflow-x-auto pt-3 pr-3 pb-1">
-      <div className="grid grid-cols-5 gap-2 min-w-[640px] items-stretch">
+      <div className="grid grid-cols-6 gap-2 min-w-[760px] items-stretch">
         {LISTING_LAYOUTS.map(l => {
           const ready = LAYOUT_READY[l.id];
           const selected = (value || 'classic') === l.id;
