@@ -85,7 +85,7 @@ const PreviewBanner = ({
     <div
       className="relative overflow-hidden mb-6"
       style={{
-        height: `${containerH}px`,
+        height: device === 'mobile' ? `${Math.max(120, Math.round(containerH * 400 / 730))}px` : `${containerH}px`,
         backgroundColor: bgColor || '#25D366',
       }}
     >
