@@ -108,6 +108,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
     settings: {
       enableImageZoom: true,
       listingLayout: builderData.listingLayout || 'classic',
+      autoSlideProductImages: builderData.autoSlideProductImages || false,
     },
     banner: {
       image: null,
@@ -274,6 +275,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
           categoryImageShape: builderData.categoryImageShape || 'circle',
           categoryImageSize: builderData.categoryImageSize || 'S',
           listingLayout: builderData.listingLayout || 'classic',
+          autoSlideProductImages: (builderData.autoSlideProductImages ?? prev.settings?.autoSlideProductImages) || false,
         },
         cart: {
           ...prev.cart,

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { useDeviceFrame } from '../DeviceFrameContext';
 import RentDetails from './RentDetails';
+import { startStaggeredSlide } from './ListingLayouts';
 
 const PreviewProductCard = ({
   product,
@@ -44,10 +45,7 @@ const PreviewProductCard = ({
   // not just the first one.
   useEffect(() => {
     if (images.length <= 1 || !autoSlide) return;
-    const interval = setInterval(() => {
-      setActiveImageIndex(prev => (prev + 1) % images.length);
-    }, 2800);
-    return () => clearInterval(interval);
+    return startStaggeredSlide(() => setActiveImageIndex(prev => (prev + 1) % images.length));
   }, [images.length, autoSlide]);
 
   const goToImage = (idx) => setActiveImageIndex((idx + images.length) % images.length);
