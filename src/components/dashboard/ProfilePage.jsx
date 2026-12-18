@@ -98,6 +98,7 @@ const ProfilePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [deleteWarnOpen, setDeleteWarnOpen] = useState(false);
 
   // Derive activeKey from URL — works for both /profile and /profile/:section
   const pathSection = location.pathname.split('/profile/')[1] || null;
@@ -227,7 +228,9 @@ const ProfilePage = () => {
                 </a>
               )}
               <div className="text-center mt-2">
-                <a href="/profile/data-deletion" className="text-xs text-[#8e9eab] hover:text-[#556067] underline">Data Deletion Request</a>
+                <a href="/profile/data-deletion"
+                  onClick={(e) => { if (isLoggedIn) { e.preventDefault(); setDeleteWarnOpen(true); } }}
+                  className="text-xs text-[#8e9eab] hover:text-[#556067] underline">Data Deletion Request</a>
               </div>
               <p className="text-xs text-[#556067] text-center mt-1">AapnaEstore v1.0.0</p>
             </div>
@@ -267,6 +270,26 @@ const ProfilePage = () => {
       </div>
 
       {isLoggedIn && <BottomNav />}
+
+      {deleteWarnOpen && (
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
+          onClick={(e) => { if (e.target === e.currentTarget) setDeleteWarnOpen(false); }}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 className="text-lg font-bold text-[#c0392b] mb-3">Warning: Deleting your account is permanent!</h2>
+            <p className="text-sm text-[#556067] mb-3">
+              If you choose to self-delete your account, all your account data and information will be permanently deleted and cannot be recovered.
+              Please make sure you understand the consequences before proceeding.
+            </p>
+            <p className="text-sm font-semibold text-[#191c1e] mb-5">Are you sure you want to continue?</p>
+            <div className="flex justify-end gap-3">
+              <button onClick={() => setDeleteWarnOpen(false)}
+                className="px-5 py-2 rounded-xl border border-[#d0d5dd] text-sm font-semibold text-[#191c1e] hover:bg-[#f2f4f7]">No</button>
+              <button onClick={() => { setDeleteWarnOpen(false); navigate('/profile/data-deletion'); }}
+                className="px-5 py-2 rounded-xl bg-[#c0392b] text-sm font-semibold text-white hover:brightness-110">Yes</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
