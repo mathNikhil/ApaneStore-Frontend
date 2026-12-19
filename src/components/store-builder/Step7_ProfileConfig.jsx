@@ -6,7 +6,7 @@ import StoreBuilderLayout from './StoreBuilderLayout';
 import { SeoHealthMeter } from './SeoQuality';
 import Card from '../Common/Card';
 import Input from '../Common/Input';
-import imageService from '../../services/imageService';
+import PageImagesField from './PageImagesField';
 
 const Step7_ProfileConfig = () => {
   const navigate = useNavigate();
@@ -216,56 +216,6 @@ const Step7_ProfileConfig = () => {
   // SEO "Fix" buttons: open the right tab first, then the field exists to scroll to.
   var FIELD_TAB = { 'field-supportEmail': 'contact', 'field-storeAddress': 'contact', 'field-aboutUs': 'about', 'field-returnPolicy': 'returns', 'field-shippingInfo': 'shipping', 'field-seoTitle': 'seo', 'field-seoDescription': 'seo' };
   var openTabForField = function(fieldId) { if (FIELD_TAB[fieldId]) setTab(FIELD_TAB[fieldId]); };
-
-  // Page images (About Us). Up to 4, uploaded through the new page-image route.
-  var [imgBusy, setImgBusy] = useState(false);
-  var [imgError, setImgError] = useState('');
-  var aboutImages = Array.isArray(pages.aboutImages) ? pages.aboutImages : [];
-  // Shrinks big phone photos in the browser first: longest side 1400px, JPEG. Keeps every photo under the 3 MB server limit.
-  var shrinkImage = function(file) {
-    return new Promise(function(resolve, reject) {
-      var url = URL.createObjectURL(file);
-      var img = new Image();
-      img.onload = function() {
-        URL.revokeObjectURL(url);
-        var max = 1400, w = img.naturalWidth, h = img.naturalHeight;
-        if (!w || !h) { reject(new Error('bad')); return; }
-        if (w <= max && h <= max && file.size <= 2.5 * 1024 * 1024) { resolve(file); return; }
-        var r = Math.min(1, max / Math.max(w, h));
-        var c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
-        var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob(function(b) {
-          if (!b) { reject(new Error('bad')); return; }
-          resolve(new File([b], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
-        }, 'image/jpeg', 0.85);
-      };
-      img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('bad')); };
-      img.src = url;
-    });
-  };
-  var addAboutImage = async function(e) {
-    var file = e.target.files && e.target.files[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!currentStoreId || !tenantId) { setImgError('Save your store first (go to the previous step and back), then add pictures.'); return; }
-    if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) { setImgError('Please choose a JPG, PNG or WebP picture.'); return; }
-    if (file.size > 20 * 1024 * 1024) { setImgError('This picture is ' + (file.size / 1048576).toFixed(1) + ' MB. Please choose one under 20 MB.'); return; }
-    setImgBusy(true); setImgError('');
-    try {
-      var small;
-      try { small = await shrinkImage(file); } catch (_) { setImgError('Could not read this picture. Try a different JPG or PNG.'); setImgBusy(false); return; }
-      var res = await imageService.uploadImage(currentStoreId, tenantId, 'PAGE_IMAGE', small, 'about');
-      var url = res && res.data && res.data.url;
-      if (res && res.success && url) setPage('aboutImages', [...aboutImages, url].slice(0, 4));
-      else setImgError((res && res.error) || 'Upload failed. Please try again.');
-    } catch (err) {
-      var d = err && err.response && err.response.data;
-      var st = err && err.response && err.response.status;
-      setImgError((d && (d.error || d.message)) || (st === 401 ? 'Your login expired. Refresh the page and sign in again.' : st === 413 ? 'This picture is too large. Try a smaller one.' : !err.response ? 'Could not reach the server. Check your internet and try again.' : 'Upload failed (error ' + st + '). Please try again.'));
-    }
-    setImgBusy(false);
-  };
-  var removeAboutImage = function(url) { setPage('aboutImages', aboutImages.filter(function(u) { return u !== url; })); };
 
   var addFaq = function(q) { setPage('faq', [...faqList, { id: 'faq_' + Date.now() + '_' + faqList.length, q: q || '', a: '' }]); };
   var updateFaq = function(id, key, val) { setPage('faq', faqList.map(function(f) { return f.id === id ? { ...f, [key]: val } : f; })); };
@@ -570,30 +520,7 @@ const Step7_ProfileConfig = () => {
             onPick={function(t) { handleChange('aboutUs', t); }} />
         </div>
         </div>
-        <div>
-          <label className={LBL}>Pictures <span className="text-[#8e9eab] normal-case font-normal">(optional, up to 4)</span></label>
-          <div className="flex flex-wrap gap-3 mt-2">
-            {aboutImages.map(function(u) {
-              return (
-                <div key={u} className="relative w-24 h-24 rounded-lg overflow-hidden border border-[#e0e3e6]">
-                  <img src={u} alt="" className="w-full h-full object-cover" />
-                  <button type="button" onClick={function() { removeAboutImage(u); }} aria-label="Remove picture"
-                    className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
-                    <span className="material-symbols-outlined text-sm">close</span>
-                  </button>
-                </div>
-              );
-            })}
-            {aboutImages.length < 4 && (
-              <label className="w-24 h-24 rounded-lg border-2 border-dashed border-[#bbcbb9] text-[#006d2f] flex flex-col items-center justify-center cursor-pointer hover:bg-[#f0faf4] text-xs font-semibold">
-                <span className="material-symbols-outlined">{imgBusy ? 'hourglass_top' : 'add_photo_alternate'}</span>
-                {imgBusy ? 'Uploading' : 'Add'}
-                <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={addAboutImage} disabled={imgBusy} />
-              </label>
-            )}
-          </div>
-          {imgError ? <p className="text-xs text-red-600 mt-2">{imgError}</p> : <p className="text-xs text-[#556067] mt-2">Shop front, your team, your products. JPG, PNG or WebP. Best size: 1200 × 800 px, landscape. Big photos are resized for you.</p>}
-        </div>
+        <PageImagesField id="about" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'returns' && (<>
       <Card className="mb-6">
@@ -622,6 +549,7 @@ const Step7_ProfileConfig = () => {
             onPick={function(t) { handleChange('returnPolicy', t); }} />
         </div>
         </div>
+      <PageImagesField id="returns" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'shipping' && (<>
       <Card className="mb-6">
@@ -650,6 +578,7 @@ const Step7_ProfileConfig = () => {
             onPick={function(t) { handleChange('shippingInfo', t); }} />
         </div>
         </div>
+      <PageImagesField id="shipping" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'privacy' && (<>
       <Card className="mb-6">
@@ -675,6 +604,7 @@ const Step7_ProfileConfig = () => {
             note="This is a starting draft. Read it and change anything that is not true for your store."
             onPick={function(t) { setPage('privacy', t); }} />
         </div>
+      <PageImagesField id="privacy" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'terms' && (<>
       <Card className="mb-6">
@@ -700,6 +630,7 @@ const Step7_ProfileConfig = () => {
             note="This is a starting draft, not legal advice. Read it and change anything that is not true for your store."
             onPick={function(t) { setPage('terms', t); }} />
         </div>
+      <PageImagesField id="terms" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'grievance' && (<>
       <Card className="mb-6">
@@ -796,6 +727,7 @@ const Step7_ProfileConfig = () => {
           <span className="material-symbols-outlined text-base">add</span>
           Add a question
         </button>
+      <PageImagesField id="faq" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'social' && (<>      <Card className="mb-6">
         <div className="flex items-center gap-2 mb-4">
