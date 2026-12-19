@@ -48,6 +48,7 @@ export const useBuilderData = () => {
             enableImageZoom: productData.enableImageZoom || false,
             categoryImageShape: productData.categoryImageShape || 'circle',
             categoryImageSize: productData.categoryImageSize || 'S',
+            showCategories: productData.showCategories !== false,
             listingLayout: productData.listingLayout || 'classic',
             autoSlideProductImages: productData.autoSlideProductImages || false,
             addToCartLabel: productData.addToCartLabel || 'Add to Cart',

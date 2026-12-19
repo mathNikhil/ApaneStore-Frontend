@@ -87,6 +87,7 @@ export const StoreBuilderProvider = ({ children }) => {
         enableImageZoom: true,
         categoryImageShape: 'circle',
         categoryImageSize: 'S',
+        showCategories: true,
         listingLayout: 'classic',
         autoSlideProductImages: false,
     });
@@ -451,6 +452,7 @@ export const StoreBuilderProvider = ({ children }) => {
                 enableImageZoom: productData.enableImageZoom,
                 categoryImageShape: productData.categoryImageShape || 'circle',
                 categoryImageSize: productData.categoryImageSize || 'S',
+                showCategories: productData.showCategories !== false,
                 listingLayout: productData.listingLayout || 'classic',
                 autoSlideProductImages: productData.autoSlideProductImages || false,
                 addToCartLabel: productData.addToCartLabel || 'Add to Cart',
@@ -725,6 +727,7 @@ export const StoreBuilderProvider = ({ children }) => {
                     enableImageZoom: config.products.enableImageZoom !== false,
                     categoryImageShape: config.products.categoryImageShape || 'circle',
                     categoryImageSize: config.products.categoryImageSize || 'S',
+                    showCategories: config.products.showCategories !== false,
                     listingLayout: config.products.listingLayout || 'classic',
                     autoSlideProductImages: config.products.autoSlideProductImages || false,
                     addToCartLabel: config.products.addToCartLabel || 'Add to Cart',

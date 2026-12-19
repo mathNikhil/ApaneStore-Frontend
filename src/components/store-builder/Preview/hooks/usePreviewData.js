@@ -274,6 +274,7 @@ export const usePreviewData = (builderData, storeId, customerToken) => {
           enableImageZoom: builderData.enableImageZoom !== false,
           categoryImageShape: builderData.categoryImageShape || 'circle',
           categoryImageSize: builderData.categoryImageSize || 'S',
+          showCategories: builderData.showCategories !== false,
           listingLayout: builderData.listingLayout || 'classic',
           autoSlideProductImages: (builderData.autoSlideProductImages ?? prev.settings?.autoSlideProductImages) || false,
         },

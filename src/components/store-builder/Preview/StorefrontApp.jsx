@@ -113,6 +113,7 @@ const StorefrontApp = ({ builderData, storeId, device = 'desktop', className = '
     enableImageZoom: builderData.products.enableImageZoom,
     categoryImageShape: builderData.products.categoryImageShape || 'circle',
     categoryImageSize: builderData.products.categoryImageSize || 'S',
+    showCategories: builderData.products.showCategories !== false,
     listingLayout: builderData.products.listingLayout || 'classic',
     autoSlideProductImages: builderData.products.autoSlideProductImages || false,
     addToCartLabel: builderData.products.addToCartLabel || 'Add to Cart',

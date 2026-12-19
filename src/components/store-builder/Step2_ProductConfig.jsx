@@ -163,6 +163,7 @@ const Step2_ProductConfig = () => {
   const [enableImageZoom, setEnableImageZoom] = useState(productData.enableImageZoom !== false);
   const [categoryImageShape, setCategoryImageShape] = useState(productData.categoryImageShape || 'circle');
   const [categoryImageSize, setCategoryImageSize] = useState(productData.categoryImageSize || 'S');
+  const [showCategories, setShowCategories] = useState(productData.showCategories !== false);
   const [listingLayout, setListingLayout] = useState(productData.listingLayout || 'classic');
   const [autoSlideProductImages, setAutoSlideProductImages] = useState(productData.autoSlideProductImages || false);
 
@@ -205,6 +206,9 @@ const Step2_ProductConfig = () => {
     }
     if (currentStoreId && productData.categoryImageSize) {
       setCategoryImageSize(productData.categoryImageSize);
+    }
+    if (currentStoreId && productData.showCategories !== undefined) {
+      setShowCategories(productData.showCategories !== false);
     }
     if (currentStoreId && productData.listingLayout) {
       setListingLayout(productData.listingLayout);
@@ -489,6 +493,7 @@ const Step2_ProductConfig = () => {
       enableImageZoom: enableImageZoom,
       categoryImageShape: categoryImageShape,
       categoryImageSize: categoryImageSize,
+      showCategories: showCategories,
       listingLayout: listingLayout,
       autoSlideProductImages: autoSlideProductImages,
       addToCartLabel: addToCartLabel,
@@ -509,7 +514,7 @@ const Step2_ProductConfig = () => {
         textColor: textColor,
       }
     });
-  }, [categories, bannerImage, bannerImages, bannerTagline, bannerSubtitle, bannerCta, bannerHeight, bannerBgColor, showCta, showText, textAlignment, textColor, textShadow, enableImageZoom, categoryImageShape, categoryImageSize, listingLayout, autoSlideProductImages, addToCartLabel]);
+  }, [categories, bannerImage, bannerImages, bannerTagline, bannerSubtitle, bannerCta, bannerHeight, bannerBgColor, showCta, showText, textAlignment, textColor, textShadow, enableImageZoom, categoryImageShape, categoryImageSize, showCategories, listingLayout, autoSlideProductImages, addToCartLabel]);
 
   const lastIdRef = React.useRef(0);
   const generateId = () => {
@@ -1561,7 +1566,7 @@ Continue?`;
                 const list = sortProducts(pick ? (pick.products || []) : allPreviewProducts, previewSort);
                 return (
                   <div>
-                    <MarketplaceCategoryRow
+                    {showCategories && <MarketplaceCategoryRow
                       categories={categories}
                       selectedCategory={pick ? previewCat : 'all'}
                       onSelect={setPreviewCat}
@@ -1570,7 +1575,7 @@ Continue?`;
                       imgShape={categoryImageShape}
                       isSearching={false}
                       totalCount={allPreviewProducts.length}
-                    />
+                    />}
                     <MarketplaceToolbar title={pick ? pick.name : 'All Products'} count={list.length} sortBy={previewSort} onSort={setPreviewSort} brand={previewBrand} />
                     <MarketplaceGrid
                       products={list.slice(0, PREVIEW_CAP)}
@@ -1638,7 +1643,7 @@ Continue?`;
                 const list = pick ? (pick.products || []) : allPreviewProducts;
                 return (
                   <div className="flex gap-3 items-start">
-                    <SplitCategoryRail
+                    {showCategories && <SplitCategoryRail
                       categories={categories}
                       selectedCategory={pick ? previewCat : 'all'}
                       onSelect={setPreviewCat}
@@ -1647,7 +1652,7 @@ Continue?`;
                       brand={previewBrand}
                       device="desktop"
                       imgShape={categoryImageShape}
-                    />
+                    />}
                     <section className="flex-1 min-w-0">
                       <div className="flex items-center justify-between mb-3">
                         <h3 className="text-sm font-bold" style={{ color: previewColors.fontHeader }}>{pick ? pick.name : 'All Products'}</h3>
@@ -1990,8 +1995,35 @@ Continue?`;
 
           {/* RIGHT: Category Display */}
           <div className="flex-1">
-            <h3 className="font-semibold text-sm text-[#191c1e] mb-3">Category Display</h3>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-sm text-[#191c1e]">Category Display</h3>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={showCategories}
+                aria-label="Show categories in the store"
+                data-testid="toggle-show-categories"
+                onClick={() => setShowCategories(!showCategories)}
+                className="flex items-center gap-2"
+              >
+                <span className="text-[11px] font-semibold text-[#556067]">{showCategories ? 'Shown' : 'Hidden'}</span>
+                <span className={`w-9 h-5 rounded-full transition-colors flex items-center px-0.5 ${showCategories ? 'bg-[#006d2f]' : 'bg-[#bbcbb9]'}`}>
+                  <span className={`w-4 h-4 bg-white rounded-full transition-transform ${showCategories ? 'translate-x-4' : 'translate-x-0'}`} />
+                </span>
+              </button>
+            </div>
+            {!showCategories && (
+              <p className="text-xs text-[#556067] bg-[#f2f4f7] rounded-lg p-2 mb-3" data-testid="categories-hidden-note">
+                Categories are hidden in every product list layout. Customers see all products together, with more room on screen.
+              </p>
+            )}
+            {showCategories && categories.length > 0 && categories.reduce((n, c) => n + ((c.products || []).length), 0) <= 10 && (
+              <p className="text-xs text-[#6b5200] bg-[#fff8e6] border border-[#f1d48a] rounded-lg p-2 mb-3" data-testid="categories-small-hint">
+                You have {categories.reduce((n, c) => n + ((c.products || []).length), 0)} products. With a small catalogue, hiding categories gives your products more room.
+              </p>
+            )}
 
+            <div className={showCategories ? '' : 'opacity-40 pointer-events-none'} aria-disabled={!showCategories}>
             <p className="text-xs text-[#556067] mb-1.5">Shape</p>
             <div className="flex gap-2 mb-3">
               {['circle', 'square'].map(shape => (
@@ -2022,6 +2054,7 @@ Continue?`;
                   <span className="text-[10px]">{size.sub}</span>
                 </button>
               ))}
+            </div>
             </div>
           </div>
 

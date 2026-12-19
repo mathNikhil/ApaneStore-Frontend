@@ -14,7 +14,10 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
   const BUILT_LAYOUTS = ['quickorder', 'split', 'bento', 'showcase', 'marketplace'];
   const listingLayout = (data.storeType !== 'service' && BUILT_LAYOUTS.includes(settings.listingLayout)) ? settings.listingLayout : 'classic';
   const PREVIEW_CAP = 60; // builder preview shows a sample only
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCategoryRaw, setSelectedCategory] = useState('all');
+  // Owner can hide categories in Step 2 (small catalogue: the bar only wastes screen space).
+  const catsShown = settings.showCategories !== false;
+  const selectedCategory = catsShown ? selectedCategoryRaw : 'all';
   const [sortBy, setSortBy] = useState('recommended');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -130,7 +133,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
         </div>
       )}
 
-      {allCategories.length > 0 && listingLayout !== 'split' && listingLayout !== 'marketplace' && (
+      {catsShown && allCategories.length > 0 && listingLayout !== 'split' && listingLayout !== 'marketplace' && (
         <div className="pt-1 pb-3 border-b border-[#e0e3e6] overflow-x-auto hide-scrollbar">
           <div className="flex gap-3 min-w-max items-center">
             <button
@@ -220,7 +223,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
           </div>
         </div>
       )}
-      {listingLayout === 'marketplace' && allCategories.length > 0 && (
+      {catsShown && listingLayout === 'marketplace' && allCategories.length > 0 && (
         <MarketplaceCategoryRow
           categories={allCategories}
           selectedCategory={selectedCategory}
@@ -349,7 +352,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
           const splitCols = { mobile: 'grid-cols-1', tablet: 'grid-cols-2', desktop: 'grid-cols-3' }[device] || 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
           return (
             <div className="flex gap-3 items-start">
-              <SplitCategoryRail
+              {catsShown && <SplitCategoryRail
                 categories={allCategories}
                 selectedCategory={selectedCategory}
                 onSelect={(id) => { setSelectedCategory(id); clearSearch(); }}
@@ -358,7 +361,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
                 brand={brand}
                 device={device}
                 imgShape={imgShape}
-              />
+              />}
               <section className="flex-1 min-w-0">{cards(splitCols)}{capNote}</section>
             </div>
           );
