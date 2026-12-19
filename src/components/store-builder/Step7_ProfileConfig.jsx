@@ -221,19 +221,47 @@ const Step7_ProfileConfig = () => {
   var [imgBusy, setImgBusy] = useState(false);
   var [imgError, setImgError] = useState('');
   var aboutImages = Array.isArray(pages.aboutImages) ? pages.aboutImages : [];
+  // Shrinks big phone photos in the browser first: longest side 1400px, JPEG. Keeps every photo under the 3 MB server limit.
+  var shrinkImage = function(file) {
+    return new Promise(function(resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function() {
+        URL.revokeObjectURL(url);
+        var max = 1400, w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h) { reject(new Error('bad')); return; }
+        if (w <= max && h <= max && file.size <= 2.5 * 1024 * 1024) { resolve(file); return; }
+        var r = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r);
+        var ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function(b) {
+          if (!b) { reject(new Error('bad')); return; }
+          resolve(new File([b], (file.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+        }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('bad')); };
+      img.src = url;
+    });
+  };
   var addAboutImage = async function(e) {
     var file = e.target.files && e.target.files[0];
     e.target.value = '';
     if (!file) return;
     if (!currentStoreId || !tenantId) { setImgError('Save your store first (go to the previous step and back), then add pictures.'); return; }
+    if (['image/png', 'image/jpeg', 'image/webp'].indexOf(file.type) === -1) { setImgError('Please choose a JPG, PNG or WebP picture.'); return; }
+    if (file.size > 20 * 1024 * 1024) { setImgError('This picture is ' + (file.size / 1048576).toFixed(1) + ' MB. Please choose one under 20 MB.'); return; }
     setImgBusy(true); setImgError('');
     try {
-      var res = await imageService.uploadImage(currentStoreId, tenantId, 'PAGE_IMAGE', file, 'about');
+      var small;
+      try { small = await shrinkImage(file); } catch (_) { setImgError('Could not read this picture. Try a different JPG or PNG.'); setImgBusy(false); return; }
+      var res = await imageService.uploadImage(currentStoreId, tenantId, 'PAGE_IMAGE', small, 'about');
       var url = res && res.data && res.data.url;
       if (res && res.success && url) setPage('aboutImages', [...aboutImages, url].slice(0, 4));
       else setImgError((res && res.error) || 'Upload failed. Please try again.');
     } catch (err) {
-      setImgError((err && err.response && err.response.data && err.response.data.error) || 'Upload failed. Please try again.');
+      var d = err && err.response && err.response.data;
+      var st = err && err.response && err.response.status;
+      setImgError((d && (d.error || d.message)) || (st === 401 ? 'Your login expired. Refresh the page and sign in again.' : st === 413 ? 'This picture is too large. Try a smaller one.' : !err.response ? 'Could not reach the server. Check your internet and try again.' : 'Upload failed (error ' + st + '). Please try again.'));
     }
     setImgBusy(false);
   };
@@ -564,7 +592,7 @@ const Step7_ProfileConfig = () => {
               </label>
             )}
           </div>
-          {imgError ? <p className="text-xs text-red-600 mt-2">{imgError}</p> : <p className="text-xs text-[#556067] mt-2">Shop front, your team, your products. JPG, PNG or WebP, up to 3 MB each.</p>}
+          {imgError ? <p className="text-xs text-red-600 mt-2">{imgError}</p> : <p className="text-xs text-[#556067] mt-2">Shop front, your team, your products. JPG, PNG or WebP. Best size: 1200 × 800 px, landscape. Big photos are resized for you.</p>}
         </div>
       </Card></>)}
       {tab === 'returns' && (<>

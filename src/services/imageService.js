@@ -22,6 +22,7 @@ const IMAGE_TYPE_ROUTE_SEGMENTS = {
     RETURN: 'returns',
     STAFF_PHOTO: 'staff',
     NAV_ICON: 'nav-icon',
+    PAGE_IMAGE: 'page', // About Us / profile page pictures (backend: POST .../images/page)
 };
 
 const getImageTypeSegment = (imageType) => {
