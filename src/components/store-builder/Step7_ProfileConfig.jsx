@@ -6,7 +6,9 @@ import StoreBuilderLayout from './StoreBuilderLayout';
 import { SeoHealthMeter } from './SeoQuality';
 import Card from '../Common/Card';
 import Input from '../Common/Input';
-import PageImagesField from './PageImagesField';
+import PageSectionsEditor from './PageSectionsEditor';
+import SectionImagePicker from './SectionImagePicker';
+import { editorSections, splitParagraphs, sectionsToText } from '../../utils/profilePages';
 
 const Step7_ProfileConfig = () => {
   const navigate = useNavigate();
@@ -217,6 +219,30 @@ const Step7_ProfileConfig = () => {
   var FIELD_TAB = { 'field-supportEmail': 'contact', 'field-storeAddress': 'contact', 'field-aboutUs': 'about', 'field-returnPolicy': 'returns', 'field-shippingInfo': 'shipping', 'field-seoTitle': 'seo', 'field-seoDescription': 'seo' };
   var openTabForField = function(fieldId) { if (FIELD_TAB[fieldId]) setTab(FIELD_TAB[fieldId]); };
 
+  // Paragraph sections (text + one picture each). The plain text fields stay in sync, so SEO and old readers keep working.
+  var TEXT_KEY = { about: 'aboutUs', returns: 'returnPolicy', shipping: 'shippingInfo' };
+  var setSections = function(id, list) {
+    var text = sectionsToText(list);
+    var np = { ...profile };
+    var pg = { ...(profile.pages || {}) };
+    pg.sections = { ...(pg.sections || {}), [id]: list };
+    if (id === 'privacy') pg.privacy = text;
+    else if (id === 'terms') pg.terms = text;
+    else np[TEXT_KEY[id]] = text;
+    np.pages = pg;
+    setProfile(np);
+    setProfileData(np);
+  };
+  var applyAiText = function(id, t) {
+    var old = editorSections(id, profile);
+    var list = splitParagraphs(t).map(function(p, i) { return { t: p, image: (old[i] && old[i].image) || '', placement: (old[i] && old[i].placement) || 'top' }; });
+    setSections(id, list.length ? list : [{ t: '', image: '', placement: 'top' }]);
+  };
+  var sectionsEditor = function(id, fieldId, placeholder) {
+    return <PageSectionsEditor id={id} sections={editorSections(id, profile)} onChange={function(list) { setSections(id, list); }}
+      firstFieldId={fieldId} placeholder={placeholder} currentStoreId={currentStoreId} tenantId={tenantId} />;
+  };
+  var updateFaqMany = function(id, patch) { setPage('faq', faqList.map(function(f) { return f.id === id ? { ...f, ...patch } : f; })); };
   var addFaq = function(q) { setPage('faq', [...faqList, { id: 'faq_' + Date.now() + '_' + faqList.length, q: q || '', a: '' }]); };
   var updateFaq = function(id, key, val) { setPage('faq', faqList.map(function(f) { return f.id === id ? { ...f, [key]: val } : f; })); };
   var removeFaq = function(id) { setPage('faq', faqList.filter(function(f) { return f.id !== id; })); };
@@ -513,14 +539,11 @@ const Step7_ProfileConfig = () => {
         <div className="space-y-1 mb-4">
         <div className="space-y-1 mb-4">
           <label className="block text-label-md font-label-md text-[#3c4a3d] uppercase tracking-wider text-xs">About Us <span className="text-[#c0392b] normal-case font-normal">(Required)</span></label>
-          <textarea id="field-aboutUs" value={profile.aboutUs} onChange={function(e) { handleChange('aboutUs', e.target.value); }}
-            className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
-            rows="8" />
+          {sectionsEditor('about', 'field-aboutUs', '')}
           <AIWriteButton type="about_us" label="Write About Us" getInput={aiBase}
-            onPick={function(t) { handleChange('aboutUs', t); }} />
+            onPick={function(t) { applyAiText('about', t); }} />
         </div>
         </div>
-        <PageImagesField id="about" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'returns' && (<>
       <Card className="mb-6">
@@ -540,16 +563,13 @@ const Step7_ProfileConfig = () => {
         {/* Return Policy */}
         <div className="space-y-1">
           <label className="block text-label-md font-label-md text-[#3c4a3d] uppercase tracking-wider text-xs">Returns, Exchange, Refund &amp; Cancellation <span className="text-[#8e9eab] normal-case font-normal">(Optional)</span></label>
-          <textarea id="field-returnPolicy" value={profile.returnPolicy || ''} onChange={function(e) { handleChange('returnPolicy', e.target.value); }}
-            className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
-            rows="10" placeholder="Returns: ...&#10;Exchange: ...&#10;Refunds: ...&#10;Cancellation: ..." />
+          {sectionsEditor('returns', 'field-returnPolicy', 'Returns: ...  Exchange: ...  Refunds: ...  Cancellation: ...')}
           <p className="text-xs text-[#556067]">If filled, customers get this as its own page on your store. Leave empty to hide it.</p>
           <AIWriteButton type="refund_policy" label="Write for me" getInput={aiBase}
             note="Make sure these terms are what you will really offer."
-            onPick={function(t) { handleChange('returnPolicy', t); }} />
+            onPick={function(t) { applyAiText('returns', t); }} />
         </div>
         </div>
-      <PageImagesField id="returns" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'shipping' && (<>
       <Card className="mb-6">
@@ -569,16 +589,13 @@ const Step7_ProfileConfig = () => {
         {/* Shipping Info */}
         <div className="space-y-1 mt-4">
           <label className="block text-label-md font-label-md text-[#3c4a3d] uppercase tracking-wider text-xs">Shipping Information <span className="text-[#8e9eab] normal-case font-normal">(Optional)</span></label>
-          <textarea id="field-shippingInfo" value={profile.shippingInfo || ''} onChange={function(e) { handleChange('shippingInfo', e.target.value); }}
-            className="w-full bg-[#f2f4f7] border border-[#bbcbb9] rounded-lg px-4 py-3 focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] outline-none transition-all resize-none"
-            rows="8" placeholder="e.g. We ship within 2-3 business days. Free shipping on orders above ₹500..." />
+          {sectionsEditor('shipping', 'field-shippingInfo', 'e.g. We ship within 2-3 business days. Free shipping on orders above ₹500...')}
           <p className="text-xs text-[#556067]">If filled, customers get this as its own page on your store. Leave empty to hide it.</p>
           <AIWriteButton type="shipping_info" label="Write shipping info" getInput={aiBase}
             note="Make sure the delivery times and charges are what you will really offer."
-            onPick={function(t) { handleChange('shippingInfo', t); }} />
+            onPick={function(t) { applyAiText('shipping', t); }} />
         </div>
         </div>
-      <PageImagesField id="shipping" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'privacy' && (<>
       <Card className="mb-6">
@@ -597,14 +614,12 @@ const Step7_ProfileConfig = () => {
 
         <div className="space-y-1">
           <label className={LBL}>Privacy Policy <span className="text-[#8e9eab] normal-case font-normal">(Optional)</span></label>
-          <textarea id="field-privacy" value={pages.privacy || ''} onChange={function(e) { setPage('privacy', e.target.value); }} className={TA} rows="12"
-            placeholder="What details you collect, why, who you share them with, and how a customer can ask you to delete them." />
+          {sectionsEditor('privacy', 'field-privacy', '')}
           <p className="text-xs text-[#556067]">If filled, customers get this as its own page. Leave empty to hide it.</p>
           <AIWriteButton type="privacy_policy" label="Write for me" getInput={aiBase}
             note="This is a starting draft. Read it and change anything that is not true for your store."
-            onPick={function(t) { setPage('privacy', t); }} />
+            onPick={function(t) { applyAiText('privacy', t); }} />
         </div>
-      <PageImagesField id="privacy" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'terms' && (<>
       <Card className="mb-6">
@@ -623,14 +638,12 @@ const Step7_ProfileConfig = () => {
 
         <div className="space-y-1">
           <label className={LBL}>Terms &amp; Conditions <span className="text-[#8e9eab] normal-case font-normal">(Optional)</span></label>
-          <textarea id="field-terms" value={pages.terms || ''} onChange={function(e) { setPage('terms', e.target.value); }} className={TA} rows="12"
-            placeholder="Rules for using your store, ordering, payment and delivery." />
+          {sectionsEditor('terms', 'field-terms', '')}
           <p className="text-xs text-[#556067]">If filled, customers get this as its own page. Leave empty to hide it.</p>
           <AIWriteButton type="terms_conditions" label="Write for me" getInput={aiBase}
             note="This is a starting draft, not legal advice. Read it and change anything that is not true for your store."
-            onPick={function(t) { setPage('terms', t); }} />
+            onPick={function(t) { applyAiText('terms', t); }} />
         </div>
-      <PageImagesField id="terms" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'grievance' && (<>
       <Card className="mb-6">
@@ -719,6 +732,9 @@ const Step7_ProfileConfig = () => {
               <AIWriteButton type="faq_answer" label="Write answer" getInput={function() { return { ...aiBase(), productName: f.q }; }}
                 disabled={!has(f.q)} disabledHint="Type the question first."
                 onPick={function(t) { updateFaq(f.id, 'a', t); }} />
+              <SectionImagePicker image={f.image} placement={f.placement} refId="faq" name={'-' + f.id}
+                currentStoreId={currentStoreId} tenantId={tenantId}
+                onChange={function(image, placement) { updateFaqMany(f.id, { image: image, placement: placement }); }} />
             </div>
           );
         })}
@@ -727,7 +743,6 @@ const Step7_ProfileConfig = () => {
           <span className="material-symbols-outlined text-base">add</span>
           Add a question
         </button>
-      <PageImagesField id="faq" pages={pages} setPage={setPage} currentStoreId={currentStoreId} tenantId={tenantId} />
       </Card></>)}
       {tab === 'social' && (<>      <Card className="mb-6">
         <div className="flex items-center gap-2 mb-4">
