@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import TopAppBar from '../Common/TopAppBar';
 import BottomNav from '../Common/BottomNav';
 import { useAuth } from '../../Context/AuthContext';
+import BuilderTips from '../tips/BuilderTips';
 
 const DashboardFirstTime = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const DashboardFirstTime = () => {
     return (
         <div className="min-h-screen bg-[#f7f9fc] pb-24">
             <TopAppBar title="eStore Manager" />
+            <BuilderTips page="dashboard" />
 
             <main className="max-w-7xl mx-auto px-4 py-6">
                 <div className="mb-8">
@@ -67,6 +69,7 @@ const DashboardFirstTime = () => {
                     </div>
                     {/* CTA full width below */}
                     <button 
+                        data-tour="create-store"
                         onClick={handleCreateStore} 
                         className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-[#25D366] text-[#005523] font-bold text-sm rounded-xl hover:brightness-105 active:scale-[0.98] transition-all"
                     >

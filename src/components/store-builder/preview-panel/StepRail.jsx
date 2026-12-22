@@ -10,6 +10,7 @@ const StepRail = ({ currentStep, totalSteps, onSelect, orientation = 'column' })
     return (
         <nav
             aria-label="Builder steps"
+            data-tour="step-rail"
             className={isRow ? 'flex items-center gap-1' : 'flex flex-col items-center gap-2.5'}
         >
             {steps.map((n) => {

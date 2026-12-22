@@ -6,6 +6,7 @@ import TopAppBar from '../Common/TopAppBar';
 import StepRail from './preview-panel/StepRail';
 import PreviewPanel from './preview-panel/PreviewPanel';
 import { useBuilderPreview } from './preview-panel/BuilderPreviewHost';
+import BuilderTips from '../tips/BuilderTips';
 
 const StoreBuilderLayout = ({
     children,
@@ -93,22 +94,6 @@ const StoreBuilderLayout = ({
         }
     };
 
-    // ❌ REMOVED: TopAppBar actions (close button removed from header)
-    const actions = [
-        {
-            icon: 'help',
-            label: 'Help',
-            onClick: () => {
-                alert(
-                    'Store Builder Help:\n\n' +
-                    '1. Fill in each step\n' +
-                    '2. Click Save & Continue to proceed\n' +
-                    '3. Click Save & Close to save progress and exit\n' +
-                    '4. You can return later to continue'
-                );
-            },
-        },
-    ];
 
     // Earlier steps can be revisited from the step numbers. Same as Back:
     // navigates without saving, and only ever backwards.
@@ -119,6 +104,7 @@ const StoreBuilderLayout = ({
     const previewButtonDesktop = (
         <button
             type="button"
+            data-tour="preview"
             onClick={() => setPanelOpen(!panelOpen)}
             aria-pressed={panelOpen}
             className={`hidden lg:flex items-center gap-2 h-9 px-3.5 rounded-[10px] border text-sm font-semibold transition-colors ${
@@ -132,9 +118,25 @@ const StoreBuilderLayout = ({
         </button>
     );
 
+    // Shows the tips for the step you are on, again. (Phase 2 grows this into a full help panel.)
+    const helpButton = (
+        <button
+            type="button"
+            data-tour="help"
+            aria-label="Show tips for this step"
+            title="Show tips for this step"
+            onClick={() => window.dispatchEvent(new Event('ae-tips-start'))}
+            className="flex items-center gap-1 h-9 px-2.5 rounded-[10px] border border-[#bbcbb9] bg-white text-[#556067] text-sm font-semibold hover:bg-[#f2f4f7] transition-colors"
+        >
+            <span className="material-symbols-outlined text-lg">help</span>
+            <span className="hidden sm:inline">Tips</span>
+        </button>
+    );
+
     const publishButton = (
         <button
             type="button"
+            data-tour="publish"
             onClick={publish}
             disabled={publishing || saving || isPublished}
             title={isPublished ? 'Your store is already published. Save to update it.' : undefined}
@@ -173,13 +175,14 @@ const StoreBuilderLayout = ({
                 </div>
             )}
 
+            <BuilderTips page={`step${currentStep}`} />
+
             <TopAppBar
                 title="Store Builder"
                 showBack={false}
-                actions={actions}
                 currentStep={currentStep}
                 totalSteps={effectiveTotalSteps}
-                rightSlot={<>{previewButtonDesktop}{publishButton}</>}
+                rightSlot={<>{helpButton}{previewButtonDesktop}{publishButton}</>}
             />
 
             <div className="flex-1 min-h-0 flex">
@@ -195,6 +198,7 @@ const StoreBuilderLayout = ({
                         <StepRail currentStep={currentStep} totalSteps={effectiveTotalSteps} onSelect={goToStep} orientation="row" />
                         <button
                             type="button"
+                            data-tour="preview"
                             onClick={openFullscreen}
                             className="flex items-center gap-1.5 h-10 px-3.5 rounded-[10px] border border-[#006d2f] bg-[#e6f4ec] text-[#006d2f] text-sm font-semibold"
                         >
@@ -251,6 +255,7 @@ const StoreBuilderLayout = ({
                                 )}
 
                                 <button
+                                    data-tour="save-continue"
                                     onClick={handleContinue}
                                     disabled={saving || loading}
                                     className="flex items-center gap-2 bg-[#25D366] text-[#005523] px-6 py-2.5 rounded-xl font-bold hover:brightness-105 active:scale-[0.98] transition-all disabled:opacity-50 disabled:pointer-events-none"
