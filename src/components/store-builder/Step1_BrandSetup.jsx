@@ -306,6 +306,9 @@ const Step1_BrandSetup = () => {
 
   const [logoData, setLogoData] = useState(null);
   const [logoPreview, setLogoPreview] = useState(brandData.logoUrl || null);
+  const [faviconData, setFaviconData] = useState(null);
+  const [faviconPreview, setFaviconPreview] = useState(brandData.faviconUrl || null);
+  const faviconInputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef(null);
   const fontInputRef = useRef(null);
@@ -435,6 +438,8 @@ const Step1_BrandSetup = () => {
         },
       });
       setLogoPreview(brandData.logoUrl || null);
+      setFaviconPreview(brandData.faviconUrl || null);
+      setFaviconData(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentStoreId]);
@@ -458,12 +463,13 @@ const Step1_BrandSetup = () => {
       tagline: formData.tagline,
       // Only save server URL, not base64 preview
       logoUrl: logoPreview?.startsWith('data:') ? (brandData.logoUrl || null) : (logoPreview || null),
+      faviconUrl: faviconPreview?.startsWith('data:') ? (brandData.faviconUrl || null) : (faviconPreview || null),
       brandColors: formData.colors,
       headingFont: formData.typography.bodyFont,
       bodyFont: formData.typography.bodyFont,
       baseFontSize: formData.typography.baseFontSize,
     }));
-  }, [formData, logoPreview, setBrandData]);
+  }, [formData, logoPreview, faviconPreview, setBrandData]);
 
   const validateStoreName = () => {
     if (!formData.brandName || formData.brandName.trim() === '') {
@@ -504,6 +510,8 @@ const Step1_BrandSetup = () => {
 
       const savedStoreId = saveResult.data?.data?.id || currentStoreId;
       let needsResave = false;
+      // URLs from uploads done in THIS click. The state hasn't re-rendered yet, so pass them to the re-save explicitly.
+      const uploadedFields = {};
 
       // ── Upload logo if a new file was selected ────────────────────────────
       if (logoData && logoData.file) {
@@ -521,6 +529,21 @@ const Step1_BrandSetup = () => {
         }
 
         setLogoPreview(response.data.url);
+        uploadedFields.logoUrl = response.data.url;
+        needsResave = true;
+      }
+
+      // ── Upload the favicon if a new file was selected ─────────────────────
+      if (faviconData && faviconData.file) {
+        const fr = await imageService.uploadImage(savedStoreId, tenantId, 'FAVICON', faviconData.file);
+        if (!fr.success) {
+          showError(`Favicon upload failed: ${fr.error}`);
+          setIsUploading(false);
+          return;
+        }
+        setFaviconPreview(fr.data.url);
+        setFaviconData(null);
+        uploadedFields.faviconUrl = fr.data.url;
         needsResave = true;
       }
 
@@ -548,7 +571,7 @@ const Step1_BrandSetup = () => {
 
       // ── Re-save if logo URL or nav icon URLs changed ──────────────────────
       if (needsResave) {
-        saveResult = await saveStore(savedStoreId);
+        saveResult = await saveStore(savedStoreId, uploadedFields);
         if (!saveResult.success) {
           showError(saveResult.error || 'Uploaded, but failed to save. Please try again.');
           setIsUploading(false);
@@ -713,6 +736,43 @@ const Step1_BrandSetup = () => {
       });
     };
     reader.readAsDataURL(file);
+  };
+
+  const processFaviconFile = (file) => {
+    if (!['image/png', 'image/jpeg', 'image/jpg', 'image/webp'].includes(file.type)) {
+      showError('Invalid format. Please upload a PNG or JPG image.');
+      return;
+    }
+    if (file.size > 1024 * 1024) {
+      showError('File too large (' + (file.size / 1024 / 1024).toFixed(1) + 'MB). Maximum allowed: 1MB');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const probe = new Image();
+      probe.onload = () => {
+        if (probe.width < 32 || probe.height < 32) {
+          showError('Image is too small (' + probe.width + '×' + probe.height + 'px). Use at least 32×32px, ideally 192×192px.');
+          return;
+        }
+        setFaviconPreview(ev.target.result);
+        setFaviconData({ file, preview: ev.target.result, name: file.name, size: file.size, type: file.type });
+      };
+      probe.onerror = () => showError('Could not read that image. Try another file.');
+      probe.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleFaviconSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) processFaviconFile(file);
+    e.target.value = '';
+  };
+
+  const handleRemoveFavicon = () => {
+    setFaviconPreview(null);
+    setFaviconData(null);
   };
 
   const handleFileSelect = (e) => {
@@ -912,6 +972,30 @@ const Step1_BrandSetup = () => {
         
         <div className="flex justify-center">
           <button onClick={handleUseDefault} className="font-label-md text-label-md text-[#006d2f] px-4 py-2 rounded-lg hover:bg-[#25D366]/10 transition-colors">Use Default Logo</button>
+        </div>
+      </div>
+
+      {/* Favicon (browser tab icon) */}
+      <div className="space-y-3 mb-6" data-testid="favicon-section">
+        <div className="flex items-center justify-between">
+          <label className="font-label-md text-label-md text-[#3c4a3d] uppercase tracking-wider text-xs">Favicon (optional)</label>
+          <span className="text-xs text-gray-400">Square • at least 192×192px • Max 1MB • PNG/JPG</span>
+        </div>
+        <input ref={faviconInputRef} data-testid="favicon-input" type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={handleFaviconSelect} className="hidden" />
+        <div className="bg-white border border-[#bbcbb9] rounded-xl p-4 flex items-center gap-4">
+          <div className="w-14 h-14 rounded-lg border border-[#e0e3e6] bg-[#f7f9fc] flex items-center justify-center overflow-hidden flex-shrink-0">
+            {(faviconPreview || logoPreview)
+              ? <img src={faviconPreview || logoPreview} alt="Favicon preview" data-testid="favicon-preview" className="w-8 h-8 object-contain" />
+              : <span className="text-xs text-gray-400">none</span>}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm text-[#191c1e]">{faviconPreview ? 'Your favicon is set.' : (logoPreview ? 'No favicon yet. We will use your logo.' : 'No favicon yet. We will use the AapnaEstore icon until you add a logo or favicon.')}</p>
+            <p className="text-xs text-[#556067] mt-0.5">This is the small icon people see in the browser tab and in bookmarks.</p>
+          </div>
+          <div className="flex flex-col gap-1 flex-shrink-0">
+            <button type="button" onClick={() => faviconInputRef.current?.click()} className="font-label-md text-label-md text-[#006d2f] px-3 py-1.5 rounded-lg hover:bg-[#25D366]/10 transition-colors text-sm">{faviconPreview ? 'Change' : 'Upload'}</button>
+            {faviconPreview && <button type="button" onClick={handleRemoveFavicon} data-testid="favicon-remove" className="text-xs text-[#ba1a1a] px-3 py-1 rounded-lg hover:bg-red-50">Remove</button>}
+          </div>
         </div>
       </div>
 

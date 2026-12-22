@@ -14,6 +14,7 @@ const getAuthToken = () => {
 // naively lowercasing the type produced a URL that didn't match any route (404).
 const IMAGE_TYPE_ROUTE_SEGMENTS = {
     LOGO: 'logo',
+    FAVICON: 'favicon',
     HERO: 'hero',
     PRODUCT_MAIN: 'products/main',
     PRODUCT_GALLERY: 'products/gallery',
