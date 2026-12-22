@@ -270,7 +270,7 @@ const Step4_PaymentConfig = () => {
                     <p className={`text-sm ${method.active ? 'text-[#556067]' : 'text-gray-400'}`}>{method.description}</p>
                   </div>
                 </div>
-                <Toggle checked={settings[method.key]} onChange={() => handleToggle(method.key)} disabled={!method.active} />
+                <Toggle checked={settings[method.key]} onChange={() => handleToggle(method.key)} disabled={!method.active || method.alwaysOn} />
               </div>
             </div>
           ))}

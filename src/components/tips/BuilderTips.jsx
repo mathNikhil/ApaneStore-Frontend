@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TIPS } from './tipsContent';
+import { TIPS, CTX } from './tipsContent';
 
 // First-time tips. Shows the tips for a page or builder step once, then stays quiet.
 //  - "Don't show tips again" (on every tip) turns them all off for this browser.
@@ -16,10 +16,24 @@ const setOff = (on) => { try { on ? localStorage.setItem(offKey(), '1') : localS
 const readSeen = () => { try { return JSON.parse(localStorage.getItem(seenKey()) || '{}') || {}; } catch { return {}; } };
 const markSeen = (k) => { try { localStorage.setItem(seenKey(), JSON.stringify({ ...readSeen(), [k]: true })); } catch { /* storage blocked */ } };
 
+const ctxKey = () => `ae_tips_ctx_${who()}`;
+const readCtx = () => { try { return JSON.parse(localStorage.getItem(ctxKey()) || '{}') || {}; } catch { return {}; } };
+const markCtx = (ids) => { try { const o = readCtx(); ids.forEach((id) => { o[id] = true; }); localStorage.setItem(ctxKey(), JSON.stringify(o)); } catch { /* storage blocked */ } };
+
 const visible = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
 const notCard = (el) => !el.closest('[data-tips-card]');
 
 function findTarget(tip) {
+  if (tip.heading) {
+    // A section heading only (never a button or tab with the same words).
+    const want = tip.heading.toLowerCase();
+    for (const el of document.querySelectorAll('h1,h2,h3,h4')) {
+      if (!visible(el) || !notCard(el)) continue;
+      const t = (el.textContent || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (t.includes(want) && t.length < want.length + 30) return el;
+    }
+    return null;
+  }
   if (tip.target) {
     for (const el of document.querySelectorAll(tip.target)) if (visible(el) && notCard(el)) return el;
   }
@@ -49,20 +63,58 @@ const BuilderTips = ({ page }) => {
 
   const start = useCallback((force) => {
     const all = TIPS[page] || [];
-    const usable = all.filter((t) => findTarget(t));
-    if (!usable.length) return;
+    let usable = all.filter((t) => findTarget(t));
+    // The Tips button also explains whatever is open on screen right now (an open product, an open tab).
+    if (force) {
+      const here = (CTX[page] || []).filter((t) => findTarget(t));
+      usable = usable.concat(here);
+      if (!usable.length) return;
+    }
+    if (!usable.length) { if (!force) markSeen(page); return; }
     setOffState(isOff());
     setI(0);
     setList(usable);
     if (!force) markSeen(page);
+    else markCtx(usable.filter((t) => t.id).map((t) => t.id));
   }, [page]);
 
   // First visit to this page or step.
   useEffect(() => {
     if (!TIPS[page] || isOff() || readSeen()[page]) return undefined;
-    const t = setTimeout(() => start(false), 900);
+    const t = setTimeout(() => { if (!openRef.current) start(false); }, 900);
     return () => clearTimeout(t);
   }, [page, start]);
+
+  // Tips that wait for something to appear (a product being added, a tab being opened).
+  // They show once, together with the others in their group, and only while tips are on.
+  const openRef = useRef(false);
+  const checkRef = useRef(null);
+  useEffect(() => {
+    openRef.current = !!list;
+  }, [list]);
+  useEffect(() => {
+    const ctx = CTX[page];
+    if (!ctx) return undefined;
+    let timer;
+    const check = () => {
+      if (isOff() || openRef.current) return;
+      if (TIPS[page] && !readSeen()[page]) return; // the step's own tips go first
+      const seen = readCtx();
+      const fresh = ctx.filter((t) => !seen[t.id] && findTarget(t));
+      if (!fresh.length) return;
+      const g = fresh[0].group;
+      const batch = fresh.filter((t) => t.group === g);
+      markCtx(batch.map((t) => t.id));
+      setOffState(false);
+      setI(0);
+      setList(batch);
+    };
+    checkRef.current = check;
+    const mo = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(check, 650); });
+    mo.observe(document.body, { childList: true, subtree: true });
+    timer = setTimeout(check, 1500);
+    return () => { mo.disconnect(); clearTimeout(timer); checkRef.current = null; };
+  }, [page]);
 
   // Help button.
   useEffect(() => {
@@ -78,14 +130,16 @@ const BuilderTips = ({ page }) => {
     const el = findTarget(tip);
     if (!el) { setRect(null); return; }
     const r = el.getBoundingClientRect();
-    setRect({ top: r.top, left: r.left, width: r.width, height: r.height, bottom: r.bottom, right: r.right });
+    // A very tall target (a whole tab or card): point at its top strip so the tip does not cover it.
+    const h = r.height > window.innerHeight * 0.5 ? 56 : r.height;
+    setRect({ top: r.top, left: r.left, width: r.width, height: h, bottom: r.top + h, right: r.right });
   }, [tip]);
 
   // Bring the thing into view, then follow it while the page scrolls or resizes.
   useEffect(() => {
     if (!tip) return undefined;
     const el = findTarget(tip);
-    if (el) el.scrollIntoView({ block: 'center', behavior: 'auto' });
+    if (el) el.scrollIntoView({ block: el.getBoundingClientRect().height > window.innerHeight * 0.5 ? 'start' : 'center', behavior: 'auto' });
     measure();
     const timers = [60, 250, 600].map((ms) => setTimeout(measure, ms));
     window.addEventListener('scroll', measure, true);
@@ -96,7 +150,7 @@ const BuilderTips = ({ page }) => {
   useLayoutEffect(() => { if (cardRef.current) setCardH(cardRef.current.offsetHeight); }, [tip, rect]);
   useEffect(() => { if (tip && nextRef.current) nextRef.current.focus(); }, [tip]);
 
-  const close = useCallback(() => { setList(null); setRect(null); }, []);
+  const close = useCallback(() => { setList(null); setRect(null); setTimeout(() => { if (checkRef.current) checkRef.current(); }, 700); }, []);
   useEffect(() => {
     if (!list) return undefined;
     const onKey = (e) => { if (e.key === 'Escape') close(); };
