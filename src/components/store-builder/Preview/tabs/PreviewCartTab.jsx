@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 // ✅ New brand color system (see design discussion): brand.colors.font
@@ -98,6 +98,11 @@ const PreviewCartTab = ({ data, updateQuantity, removeFromCart, placeOrder, onGo
   };
 
   const paymentMethods = getPaymentMethods();
+  // If the store switched a method off (e.g. COD), never leave a hidden one selected
+  const paymentIdsKey = paymentMethods.map(m => m.id).join(',');
+  useEffect(() => {
+    if (paymentMethods.length && !paymentMethods.some(m => m.id === selectedPayment)) setSelectedPayment(paymentMethods[0].id);
+  }, [paymentIdsKey]);
 
   const handleCheckout = () => {
     if (items.length === 0) {

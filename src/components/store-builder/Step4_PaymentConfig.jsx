@@ -20,7 +20,8 @@ const Step4_PaymentConfig = () => {
       upiAppName: paymentData.upiAppName || '',
       showQRCode: paymentData.showQRCode !== undefined ? paymentData.showQRCode : true,
       showUPIId: paymentData.showUPIId !== undefined ? paymentData.showUPIId : true,
-      codEnabled: true,
+      codEnabled: !paymentData.codOff,
+      codOff: !!paymentData.codOff,
       partialPaymentEnabled: paymentData.partialPaymentEnabled || false,
       partialPaymentPercent: paymentData.partialPaymentPercent || 10,
       cardEnabled: false,
@@ -39,7 +40,8 @@ const Step4_PaymentConfig = () => {
     upiAppName: paymentData.upiAppName || '',
     showQRCode: paymentData.showQRCode !== undefined ? paymentData.showQRCode : true,
     showUPIId: paymentData.showUPIId !== undefined ? paymentData.showUPIId : true,
-    codEnabled: true,
+    codEnabled: !paymentData.codOff,
+    codOff: !!paymentData.codOff,
     partialPaymentEnabled: paymentData.partialPaymentEnabled || false,
     partialPaymentPercent: paymentData.partialPaymentPercent || 10,
     cardEnabled: false,
@@ -174,6 +176,7 @@ const Step4_PaymentConfig = () => {
     // Allow toggling off — if the method is already on, clicking its toggle disables it
     const isCurrentlyOn = settings[selectedKey];
     if (isCurrentlyOn) {
+      if (!settings.codEnabled) { showError('Keep at least one payment method on. Turn Cash on Delivery on first.'); return; }
       // Turning this method OFF — fall back to COD only
       if (selectedKey === 'cashfreeEnabled') {
         if (configuredGateways.cashfree) deleteGatewayKeys('cashfree');
@@ -210,13 +213,22 @@ const Step4_PaymentConfig = () => {
   const handleToggle = (key) => {
     if (['upiEnabled', 'cashfreeEnabled', 'stripeEnabled'].includes(key)) {
       handleGatewaySelect(key);
+    } else if (key === 'codEnabled') {
+      if (settings.codEnabled) {
+        // Turning COD off: the customer must still have a way to pay
+        if (!settings.upiEnabled && !settings.cashfreeEnabled) { showError('Turn on UPI QR Code first. Customers need at least one way to pay.'); return; }
+        if (settings.upiEnabled && !(settings.upiId || '').trim()) { showError('Add your UPI ID below first, then you can switch Cash on Delivery off.'); return; }
+        setSettings(prev => ({ ...prev, codEnabled: false, codOff: true, partialPaymentEnabled: false, defaultPayment: prev.cashfreeEnabled ? 'cashfree' : 'upi' }));
+      } else {
+        setSettings(prev => ({ ...prev, codEnabled: true, codOff: false }));
+      }
     } else {
       setSettings(prev => ({ ...prev, [key]: !prev[key] }));
     }
   };
 
   const activePaymentMethods = [
-    { id: 'cod', label: 'Cash on Delivery (COD)', description: 'Collect cash at the doorstep • No transaction fees • Always enabled', key: 'codEnabled', icon: 'payments', badge: 'Always ON', badgeColor: 'bg-green-100 text-green-800', active: true, alwaysOn: true, phase: 'Phase 1' },
+    { id: 'cod', label: 'Cash on Delivery (COD)', description: 'Collect cash at the doorstep • No transaction fees • You can switch it off', key: 'codEnabled', icon: 'payments', badge: 'Optional', badgeColor: 'bg-green-100 text-green-800', active: true, phase: 'Phase 1' },
     { id: 'upi', label: 'UPI QR Code (No Gateway)', description: '0% fee • No KYC • Customers scan QR code and pay directly • Manual verification required', key: 'upiEnabled', icon: 'qr_code_2', badge: 'Active', badgeColor: 'bg-green-100 text-green-800', active: true, phase: 'Phase 1' },
   ];
 
@@ -270,7 +282,7 @@ const Step4_PaymentConfig = () => {
                     <p className={`text-sm ${method.active ? 'text-[#556067]' : 'text-gray-400'}`}>{method.description}</p>
                   </div>
                 </div>
-                <Toggle checked={settings[method.key]} onChange={() => handleToggle(method.key)} disabled={!method.active || method.alwaysOn} />
+                <Toggle checked={settings[method.key]} onChange={() => handleToggle(method.key)} disabled={!method.active} />
               </div>
             </div>
           ))}
@@ -291,7 +303,9 @@ const Step4_PaymentConfig = () => {
           label="Enable Partial Payment"
           description="Customer pays advance % via UPI when selecting COD"
           checked={settings.partialPaymentEnabled}
+          disabled={!settings.codEnabled}
           onChange={() => {
+            if (!settings.codEnabled) return;
             const enabling = !settings.partialPaymentEnabled;
             setSettings(prev => ({
               ...prev,

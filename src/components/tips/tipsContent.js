@@ -37,7 +37,7 @@ export const TIPS = {
 
   step4: [
     { text: 'Payment Methods', title: 'Two ways to get paid', body: 'Cash on Delivery: the customer pays in cash when the order arrives. UPI QR Code: the customer scans your QR code and pays you directly. The money goes straight to you. AapnaEstore never holds it.' },
-    { text: 'Cash on Delivery (COD)', title: 'Cash on Delivery', body: 'This is always on, for every store, so a customer who prefers to pay at the door always can. You cannot switch it off.' },
+    { text: 'Cash on Delivery (COD)', title: 'Cash on Delivery', body: 'Customers pay in cash when the order arrives. It is on by default. You can switch it off if you do not want cash orders, but only after UPI is on with your UPI ID, so customers still have a way to pay. With COD off, Partial Payment is not available.' },
     { text: 'UPI QR Code (No Gateway)', title: 'UPI QR Code is your main online payment', body: 'It is free, with no sign-up and no KYC. The customer scans a QR code with any UPI app and pays your bank account directly. You check the payment in your bank app, then confirm the order. Use the switch on this card to turn it on or off. If it is off, customers can only choose Cash on Delivery.' },
     { text: 'Partial Payment (COD Advance)', title: 'Fewer fake orders', body: 'Switch this on and a customer who picks Cash on Delivery first pays a small advance by UPI. You choose how much, from 1 to 99 percent. They pay the rest in cash at delivery. It needs your UPI ID, and it turns UPI on for you. Check that the advance reached your bank before you confirm the order.' },
   ],
