@@ -332,7 +332,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                                         { step: 2, label: 'Prods & Servs', icon: '📦' },
                                         { step: 3, label: 'Cart',     icon: '🛒' },
                                         { step: 4, label: 'Payment',  icon: '💳' },
-                                        { step: 5, label: 'Delivery', icon: '🚚' },
+                                        { step: 5, label: 'Customer', icon: '👤' },
                                         { step: 6, label: 'Orders',   icon: '🧾' },
                                         { step: 7, label: 'Profile',  icon: '🏪' },
                                         { step: 8, label: 'Returns',  icon: '↩️' },
