@@ -2464,7 +2464,7 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                         </div>
 
                         {isProductExpanded && (
-                          <div className="flex items-start gap-4 mt-3">
+                          <div className="flex flex-col sm:flex-row items-start gap-4 mt-3">
                             {/* Product Images */}
                             <div className="flex-shrink-0">
                               <div className="grid grid-cols-3 gap-1 w-24">
@@ -2555,7 +2555,7 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                             </div>
 
                             {/* Product Details */}
-                            <div className="flex-1 space-y-2">
+                            <div className="flex-1 w-full min-w-0 space-y-2">
                               <div>
                                 <label className="font-label-md text-label-md text-[#3c4a3d] block uppercase tracking-wider text-xs">{effectiveStoreType === "service" ? "Service Description" : "Product Description"}</label>
                                 <textarea
@@ -2579,7 +2579,7 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                                   <label className="font-label-md text-label-md text-[#3c4a3d] text-xs whitespace-nowrap">Discount %</label>
                                   <Input type="number" value={product.discount || 0} onChange={(e) => updateDiscount(category.id, product.id, e.target.value)} className="w-16 bg-[#f2f4f7] text-center" min="0" max="100" />
                                 </div>
-                                <div className="flex items-center gap-3 flex-nowrap">
+                                <div className="flex flex-wrap items-center gap-3">
                                   <div className="flex items-center gap-2">
                                     <label className="font-label-md text-label-md text-[#3c4a3d] text-xs whitespace-nowrap">GST Rate</label>
                                     <select
