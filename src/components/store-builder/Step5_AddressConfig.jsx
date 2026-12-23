@@ -24,6 +24,10 @@ const Step5_AddressConfig = () => {
       pincode: true,
       landmark: false,
     },
+    personalDetails: addressData.personalDetails || {
+      enabled: false,
+      fields: { dateOfBirth: true, dateOfAnniversary: true },
+    },
   });
 
   // Save to context on every change
@@ -39,6 +43,7 @@ const Step5_AddressConfig = () => {
       allowAddressEditing: addressData.allowAddressEditing !== undefined ? addressData.allowAddressEditing : true,
       allowAddressDeletion: addressData.allowAddressDeletion !== undefined ? addressData.allowAddressDeletion : true,
       fields: addressData.fields || { recipientName: true, recipientMobile: true, addressLine1: true, addressLine2: false, city: true, state: true, pincode: true, landmark: false },
+      personalDetails: addressData.personalDetails || { enabled: false, fields: { dateOfBirth: true, dateOfAnniversary: true } },
     });
   }, [currentStoreId]);
 
@@ -52,6 +57,23 @@ const Step5_AddressConfig = () => {
       fields: {
         ...prev.fields,
         [key]: !prev.fields[key],
+      },
+    }));
+  };
+
+  const handlePersonalDetailsToggle = () => {
+    setSettings(prev => ({
+      ...prev,
+      personalDetails: { ...prev.personalDetails, enabled: !prev.personalDetails.enabled },
+    }));
+  };
+
+  const handlePersonalDetailsFieldToggle = (key) => {
+    setSettings(prev => ({
+      ...prev,
+      personalDetails: {
+        ...prev.personalDetails,
+        fields: { ...prev.personalDetails.fields, [key]: !prev.personalDetails.fields[key] },
       },
     }));
   };
@@ -93,6 +115,22 @@ const Step5_AddressConfig = () => {
             <Toggle key={field.key} label={field.label} checked={settings.fields[field.key]} onChange={() => handleFieldToggle(field.key)} className="border-b border-[#e0e3e6] pb-3 last:border-0 last:pb-0" />
           ))}
         </div>
+      </Card>
+
+      <Card className="mt-6">
+        <h2 className="font-label-md text-label-md text-[#3c4a3d] mb-1 tracking-wider uppercase text-xs">Personal Details</h2>
+        <p className="text-xs text-[#556067] mb-4">
+          Off by default. Turn it on to collect a customer's date of birth and anniversary as optional
+          fields at checkout — on both Dine In and Delivery — saved to their profile so you can send
+          them a birthday or anniversary discount or wish later, including over WhatsApp.
+        </p>
+        <Toggle label="Collect personal details at checkout" checked={settings.personalDetails.enabled} onChange={handlePersonalDetailsToggle} />
+        {settings.personalDetails.enabled && (
+          <div className="space-y-3 pt-3 mt-3 border-t border-[#e0e3e6]">
+            <Toggle label="Date of Birth" checked={settings.personalDetails.fields.dateOfBirth} onChange={() => handlePersonalDetailsFieldToggle('dateOfBirth')} className="border-b border-[#e0e3e6] pb-3" />
+            <Toggle label="Date of Anniversary" checked={settings.personalDetails.fields.dateOfAnniversary} onChange={() => handlePersonalDetailsFieldToggle('dateOfAnniversary')} />
+          </div>
+        )}
       </Card>
     </StoreBuilderLayout>
   );

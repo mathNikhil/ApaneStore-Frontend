@@ -143,6 +143,16 @@ export const StoreBuilderProvider = ({ children }) => {
             pincode: true,
             landmark: false,
         },
+        // Off by default — tenant opts in. When on, date of birth / anniversary show as optional
+        // fields on checkout (both Dine In and Delivery) and save to the customer's profile, so the
+        // tenant can later run birthday/anniversary discounts or wishes, including over WhatsApp.
+        personalDetails: {
+            enabled: false,
+            fields: {
+                dateOfBirth: true,
+                dateOfAnniversary: true,
+            },
+        },
     });
 
     // Step 6: Order Data
