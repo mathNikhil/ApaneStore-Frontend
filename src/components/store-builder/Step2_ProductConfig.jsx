@@ -2334,7 +2334,7 @@ Continue?`;
                         onDrop={handleProductDrop(category.id, product.id)}
                       >
                         {/* Row header — drag handle + collapse toggle + thumbnail + name, always visible */}
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span
                             draggable
                             onDragStart={handleProductDragStart(category.id, product.id)}
@@ -2369,10 +2369,10 @@ Continue?`;
                               value={product.name}
                               onChange={(e) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, name: e.target.value } : p) } : cat))}
                               placeholder={effectiveStoreType === "service" ? "Service Name" : "Product Name"}
-                              className="flex-1"
+                              className="flex-1 min-w-[120px]"
                             />
                           ) : (
-                            <span className="flex-1 font-medium text-[#191c1e] text-sm">{product.name || (effectiveStoreType === 'service' ? 'Untitled Service' : 'Untitled Product')}</span>
+                            <span className="flex-1 min-w-[80px] truncate font-medium text-[#191c1e] text-sm" title={product.name}>{product.name || (effectiveStoreType === 'service' ? 'Untitled Service' : 'Untitled Product')}</span>
                           )}
 
                           {/* Share link with info — only when collapsed and store is published */}
@@ -2633,7 +2633,7 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
 
                             return (
                               <div key={variation.id} className="bg-[#f2f4f7] p-3 rounded-lg mt-2">
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                   <button
                                     onClick={() => toggleExpanded(setExpandedVariations, variation.id)}
                                     className="text-[#556067] hover:text-[#006d2f] p-0.5 rounded transition-colors"
@@ -2668,7 +2668,7 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                                       }
                                       return cat;
                                     }))}
-                                    className="flex-1"
+                                    className="flex-1 min-w-[120px]"
                                   />
                                   {!isVariationExpanded && variation.sizes?.length > 0 && (
                                     <span className="text-xs text-[#8e9eab] whitespace-nowrap">

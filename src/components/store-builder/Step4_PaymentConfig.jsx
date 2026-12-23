@@ -273,8 +273,8 @@ const Step4_PaymentConfig = () => {
                   ) : (
                     <span className={`material-symbols-outlined text-2xl ${method.active ? 'text-[#006d2f]' : 'text-gray-400'}`}>{method.icon}</span>
                   )}
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className={`font-semibold ${method.active ? 'text-[#191c1e]' : 'text-gray-500'}`}>{method.label}</span>
                       <span className={`text-xs px-2 py-0.5 rounded-full ${method.badgeColor}`}>{method.badge}</span>
                       {method.phase && <span className={`text-xs px-2 py-0.5 rounded-full ${method.active ? 'bg-green-50 text-green-600' : 'bg-gray-100 text-gray-400'}`}>{method.phase}</span>}

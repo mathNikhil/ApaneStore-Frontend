@@ -1231,7 +1231,7 @@ const Step1_BrandSetup = () => {
               </div>
 
               {/* Label input */}
-              <div className="flex-1 relative group/label">
+              <div className="flex-1 min-w-0 relative group/label">
                 <input
                   type="text"
                   value={tab.label}
