@@ -2,6 +2,7 @@ import { showError } from '../../utils/toast';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import TopAppBar from '../Common/TopAppBar';
+import { trackMarketingView } from '../../utils/platformAnalytics';
 import logo from '../../assets/images/Apnaestore-Logo.png';
 
 const API = import.meta.env.VITE_API_URL || 'https://api.aapnaestore.com';
@@ -11,6 +12,7 @@ const DEMO_OTP = '201807';
 
 const LoginPage = () => {
   const navigate = useNavigate();
+  React.useEffect(() => { trackMarketingView('home'); }, []);
 
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);

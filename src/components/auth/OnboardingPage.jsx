@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../Context/AuthContext';
 import { tenantAPI } from '../../services/api';
 import { showSuccess, showError } from '../../utils/toast';
+import { trackMarketingSignup } from '../../utils/platformAnalytics';
 
 const BUSINESS_TYPES = [
   { value: 'grocery_kirana', label: 'Grocery & Kirana', icon: '🛒' },
@@ -28,6 +29,7 @@ const BUSINESS_TYPES = [
 
 const OnboardingPage = () => {
   const navigate = useNavigate();
+  React.useEffect(() => { trackMarketingSignup(); }, []);
   const { user, setUser } = useAuth();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ company_name: '', email: '', business_type: '' });

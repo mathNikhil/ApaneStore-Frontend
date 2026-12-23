@@ -7,6 +7,7 @@ import StepRail from './preview-panel/StepRail';
 import PreviewPanel from './preview-panel/PreviewPanel';
 import { useBuilderPreview } from './preview-panel/BuilderPreviewHost';
 import BuilderTips from '../tips/BuilderTips';
+import { trackBuilderStep } from '../../utils/platformAnalytics';
 
 const StoreBuilderLayout = ({
     children,
@@ -25,6 +26,7 @@ const StoreBuilderLayout = ({
 }) => {
     const navigate = useNavigate();
     const { saveStore, currentStoreId, storeType } = useStoreBuilder();
+    React.useEffect(() => { trackBuilderStep(currentStep, currentStoreId); }, [currentStep, currentStoreId]);
     const effectiveTotalSteps = storeType === 'service' ? 7 : totalSteps;
     const [saving, setSaving] = useState(false);
     const [showConfirmDialog, setShowConfirmDialog] = useState(false);

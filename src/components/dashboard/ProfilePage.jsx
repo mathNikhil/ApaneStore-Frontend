@@ -14,6 +14,7 @@ import InvoiceList from './Invoice/InvoiceList';
 import ReferSection from './profile-sections/ReferSection';
 import DataDeletionSection from './profile-sections/DataDeletionSection';
 import FaqSection from './profile-sections/FaqSection';
+import { trackMarketingView } from '../../utils/platformAnalytics';
 
 const NAV_ITEMS = [
   { key: 'about',     label: 'About AapnaEstore', icon: 'info'           },
@@ -106,6 +107,8 @@ const ProfilePage = () => {
   // SEO: /profile/aboutus is THE public About URL (listed in the sitemap, canonical in
   // the crawler HTML). It must never change. /profile/about is only an old alias.
   const activeKey = rawKey === 'aboutus' ? 'about' : rawKey;
+
+  React.useEffect(() => { if (rawKey === 'aboutus') trackMarketingView('aboutus'); }, [rawKey]);
 
   // Real URL for each nav item, used as a real <a href> so crawlers can follow it
   const navPath = (key) => (key === 'about' ? '/profile/aboutus' : key === 'profile' ? '/profile' : '/profile/' + key);
