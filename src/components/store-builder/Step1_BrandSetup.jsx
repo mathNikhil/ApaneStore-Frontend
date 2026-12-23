@@ -844,6 +844,7 @@ const Step1_BrandSetup = () => {
             <button
               key={value}
               type="button"
+              data-testid={`brand-type-${value}`}
               onClick={() => setStoreType(value)}
               className={`p-4 rounded-xl border-2 text-left transition-all ${(storeType || 'product') === value ? 'border-[#006d2f] bg-[#f0faf4]' : 'border-[#e0e3e6] bg-white hover:border-[#bbcbb9]'}`}
             >

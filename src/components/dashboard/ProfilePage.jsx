@@ -15,6 +15,7 @@ import ReferSection from './profile-sections/ReferSection';
 import DataDeletionSection from './profile-sections/DataDeletionSection';
 import FaqSection from './profile-sections/FaqSection';
 import { trackMarketingView } from '../../utils/platformAnalytics';
+import { startPageButtonTracking, stopButtonTracking } from '../../utils/buttonTracker';
 
 const NAV_ITEMS = [
   { key: 'about',     label: 'About AapnaEstore', icon: 'info'           },
@@ -109,6 +110,15 @@ const ProfilePage = () => {
   const activeKey = rawKey === 'aboutus' ? 'about' : rawKey;
 
   React.useEffect(() => { if (rawKey === 'aboutus') trackMarketingView('aboutus'); }, [rawKey]);
+
+  // About Us reached by a signed-out visitor is the public pipeline (no tenant yet); every other
+  // section here (Profile, Orders, Addresses, and About Us itself once the user is signed in) is
+  // the regular authenticated one.
+  React.useEffect(() => {
+    const isPublicAboutUs = rawKey === 'aboutus' && !isLoggedIn;
+    startPageButtonTracking(isPublicAboutUs ? 'aboutus' : 'profile', !isPublicAboutUs);
+    return () => stopButtonTracking();
+  }, [rawKey, isLoggedIn]);
 
   // Real URL for each nav item, used as a real <a href> so crawlers can follow it
   const navPath = (key) => (key === 'about' ? '/profile/aboutus' : key === 'profile' ? '/profile' : '/profile/' + key);

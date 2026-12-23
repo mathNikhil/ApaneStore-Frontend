@@ -2029,6 +2029,7 @@ Continue?`;
               {['circle', 'square'].map(shape => (
                 <button
                   key={shape}
+                  data-testid={`grid-shape-${shape}`}
                   onClick={() => setCategoryImageShape(shape)}
                   className={`flex-1 py-2 rounded-lg border-2 text-xs font-semibold transition-all flex flex-col items-center gap-1 ${categoryImageShape === shape ? 'border-[#006d2f] bg-[#f0faf4] text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067]'}`}
                 >
@@ -2047,6 +2048,7 @@ Continue?`;
               ].map(size => (
                 <button
                   key={size.value}
+                  data-testid={`grid-size-${size.value.toLowerCase()}`}
                   onClick={() => setCategoryImageSize(size.value)}
                   className={`flex-1 py-2 rounded-lg border-2 transition-all flex flex-col items-center gap-0.5 ${categoryImageSize === size.value ? 'border-[#006d2f] bg-[#f0faf4] text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067]'}`}
                 >

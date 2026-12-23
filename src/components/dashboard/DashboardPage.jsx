@@ -3,8 +3,10 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import axios from 'axios';
 import DashboardFirstTime from './DashboardFirstTime';
 import DashboardReturnUser from './DashboardReturnUser';
+import { startPageButtonTracking, stopButtonTracking } from '../../utils/buttonTracker';
 
 const DashboardPage = () => {
+    useEffect(() => { startPageButtonTracking('dashboard', true); return () => stopButtonTracking(); }, []);
     const [hasStores, setHasStores] = useState(false);
     const [loading, setLoading] = useState(true);
     const [stores, setStores] = useState([]);

@@ -5,6 +5,7 @@ import { useAuth } from '../../Context/AuthContext';
 import { tenantAPI } from '../../services/api';
 import { showSuccess, showError } from '../../utils/toast';
 import { trackMarketingSignup } from '../../utils/platformAnalytics';
+import { startPageButtonTracking, stopButtonTracking } from '../../utils/buttonTracker';
 
 const BUSINESS_TYPES = [
   { value: 'grocery_kirana', label: 'Grocery & Kirana', icon: '🛒' },
@@ -29,6 +30,8 @@ const BUSINESS_TYPES = [
 
 const OnboardingPage = () => {
   const navigate = useNavigate();
+  // Reached right after signup — already logged in (token exists), so authenticated tracking.
+  React.useEffect(() => { startPageButtonTracking('onboarding', true); return () => stopButtonTracking(); }, []);
   React.useEffect(() => { trackMarketingSignup(); }, []);
   const { user, setUser } = useAuth();
   const [saving, setSaving] = useState(false);

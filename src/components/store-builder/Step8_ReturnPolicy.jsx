@@ -108,12 +108,12 @@ const Step8_ReturnPolicy = () => {
     const feePercentages = [0, 5, 10, 15, 20, 25];
 
     const reasonOptions = [
-        { id: 'wrong_size', label: 'Wrong Size' },
-        { id: 'damaged', label: 'Damaged / Defective' },
-        { id: 'not_as_described', label: 'Not as Described' },
-        { id: 'changed_mind', label: 'Changed Mind' },
-        { id: 'wrong_product', label: 'Wrong Product' },
-        { id: 'other', label: 'Other' },
+        { id: 'wrong_size', label: 'Wrong Size', testid: 'return-reason-wrong-size' },
+        { id: 'damaged', label: 'Damaged / Defective', testid: 'return-reason-damaged' },
+        { id: 'not_as_described', label: 'Not as Described', testid: 'return-reason-not-as-described' },
+        { id: 'changed_mind', label: 'Changed Mind', testid: 'return-reason-changed-mind' },
+        { id: 'wrong_product', label: 'Wrong Product', testid: 'return-reason-wrong-product' },
+        { id: 'other', label: 'Other', testid: 'return-reason-other' },
     ];
 
     return (
@@ -258,6 +258,7 @@ const Step8_ReturnPolicy = () => {
                         <label key={reason.id} className="flex items-center gap-3 cursor-pointer">
                             <input
                                 type="checkbox"
+                                data-testid={reason.testid}
                                 checked={settings.allowedReasons.includes(reason.id)}
                                 onChange={() => handleReasonToggle(reason.id)}
                                 className="w-4 h-4 accent-[#006d2f] rounded border-gray-300 focus:ring-[#25D366]"

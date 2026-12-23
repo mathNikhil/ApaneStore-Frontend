@@ -78,6 +78,7 @@ const PublishHostingChoice = () => {
                     selection screen: white background always, radio circle
                     on the left, selected = colored border + tint. */}
                 <button
+                    data-testid="aapna-e-store-hosting"
                     onClick={() => setHostingType('apnaestore')}
                     className={`w-full text-left p-5 rounded-2xl border-2 mb-4 transition-all ${
                         hostingType === 'apnaestore' ? 'border-[#25D366] bg-[#25D366]/5' : 'border-[#e0e3e6] bg-white'

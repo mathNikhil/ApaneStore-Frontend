@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import TopAppBar from '../Common/TopAppBar';
 import { trackMarketingView } from '../../utils/platformAnalytics';
+import { startPageButtonTracking, stopButtonTracking } from '../../utils/buttonTracker';
 import logo from '../../assets/images/Apnaestore-Logo.png';
 
 const API = import.meta.env.VITE_API_URL || 'https://api.aapnaestore.com';
@@ -13,6 +14,8 @@ const DEMO_OTP = '201807';
 const LoginPage = () => {
   const navigate = useNavigate();
   React.useEffect(() => { trackMarketingView('home'); }, []);
+  // Reached before anyone is logged in — public (unauthenticated) button tracking.
+  React.useEffect(() => { startPageButtonTracking('login', false); return () => stopButtonTracking(); }, []);
 
   const [loading, setLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState(false);

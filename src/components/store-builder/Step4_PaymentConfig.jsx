@@ -394,8 +394,8 @@ const Step4_PaymentConfig = () => {
           <div className="mb-5">
             <p className="text-xs font-semibold text-[#3c4a3d] uppercase tracking-wider mb-3">Environment</p>
             <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => setGatewayMode('sandbox')} className={`py-3 rounded-xl border-2 font-semibold text-sm transition-all ${gatewayMode === 'sandbox' ? 'border-[#25D366] bg-[#25D366]/10 text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067] hover:border-[#bbcbb9]'}`}>🧪 Sandbox</button>
-              <button onClick={() => setGatewayMode('production')} className={`py-3 rounded-xl border-2 font-semibold text-sm transition-all ${gatewayMode === 'production' ? 'border-[#006d2f] bg-[#006d2f]/10 text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067] hover:border-[#bbcbb9]'}`}>🚀 Production</button>
+              <button data-testid="payment-mode-sandbox" onClick={() => setGatewayMode('sandbox')} className={`py-3 rounded-xl border-2 font-semibold text-sm transition-all ${gatewayMode === 'sandbox' ? 'border-[#25D366] bg-[#25D366]/10 text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067] hover:border-[#bbcbb9]'}`}>🧪 Sandbox</button>
+              <button data-testid="payment-mode-production" onClick={() => setGatewayMode('production')} className={`py-3 rounded-xl border-2 font-semibold text-sm transition-all ${gatewayMode === 'production' ? 'border-[#006d2f] bg-[#006d2f]/10 text-[#006d2f]' : 'border-[#e0e3e6] text-[#556067] hover:border-[#bbcbb9]'}`}>🚀 Production</button>
             </div>
           </div>
 

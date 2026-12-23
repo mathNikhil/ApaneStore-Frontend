@@ -318,7 +318,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
             <div style={s.actionRow}>
                 {/* Edit dropdown */}
                 <div style={{ position: 'relative' }}>
-                    <button style={s.btnGhost} onClick={() => setEditDropdown(v => !v)}>
+                    <button style={s.btnGhost} data-testid="store-edit-dropdown" onClick={() => setEditDropdown(v => !v)}>
                         ✏️ Edit Store ▾
                     </button>
                     {editDropdown && (
@@ -351,7 +351,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                 </div>
 
                 {/* Preview */}
-                <button style={s.btnGhost}
+                <button style={s.btnGhost} data-testid="store-preview"
                     onClick={() => isPublished
                         ? window.open(`https://${store.subdomain}.aapnaestore.com`, '_blank')
                         : navigate(`/store-builder/preview?storeId=${store.id}`)}>
@@ -360,10 +360,10 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
 
                 {/* Publish / Unpublish */}
                 {!isPublished && (
-                    <button style={s.btnPublish} onClick={handlePublish} disabled={updating}>Publish</button>
+                    <button style={s.btnPublish} data-testid="store-publish-toggle" onClick={handlePublish} disabled={updating}>Publish</button>
                 )}
                 {isPublished && (
-                    <button style={s.btnUnpublish} onClick={handleUnpublish} disabled={updating}>
+                    <button style={s.btnUnpublish} data-testid="store-publish-toggle" onClick={handleUnpublish} disabled={updating}>
                         {updating ? '…' : 'Unpublish'}
                     </button>
                 )}
@@ -382,6 +382,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                     </div>
                 )}
                 <button style={{ ...s.btnAdmin, width: '100%', justifyContent: 'center' }}
+                    data-testid="store-admin-panel"
                     onClick={() => {
                         if (!store.subdomain) { showError('This store needs a subdomain first.'); return; }
                         window.open(`${STORE_ADMIN_URL}/login?store=${store.subdomain}`, '_blank');
@@ -397,15 +398,15 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                     {passwordVisible && password ? (
                         <>
                             <code style={s.passwordCode}>{password}</code>
-                            <button style={s.btnSm} onClick={() => { navigator.clipboard.writeText(password); showSuccess('Copied!'); }}>Copy</button>
-                            <button style={s.btnSm} onClick={() => setPasswordVisible(false)}>Hide</button>
+                            <button style={s.btnSm} data-testid="store-copy-password" onClick={() => { navigator.clipboard.writeText(password); showSuccess('Copied!'); }}>Copy</button>
+                            <button style={s.btnSm} data-testid="store-hide-password" onClick={() => setPasswordVisible(false)}>Hide</button>
                         </>
                     ) : (
-                        <button style={s.btnSm} onClick={handleTogglePassword} disabled={passwordLoading}>
+                        <button style={s.btnSm} data-testid="store-show-password" onClick={handleTogglePassword} disabled={passwordLoading}>
                             {passwordLoading ? 'Loading…' : '👁 Show Password'}
                         </button>
                     )}
-                    <button style={s.btnSm} onClick={handleGeneratePassword} disabled={passwordLoading}>
+                    <button style={s.btnSm} data-testid="store-generate-password" onClick={handleGeneratePassword} disabled={passwordLoading}>
                         ↻ Generate New
                     </button>
                 </div>
@@ -430,12 +431,14 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                     {/* Tab pills always visible so tenant can see what's inside */}
                     <button
                         style={{ ...s.addonPill, ...(activeTab === 'notif' ? s.addonPillActive : {}) }}
+                        data-testid="store-addon-notifications-tab"
                         onClick={() => { setActiveTab('notif'); setAddonsOpen(true); }}
                     >
                         🔔 Notifications
                     </button>
                     <button
                         style={{ ...s.addonPill, ...(activeTab === 'qr' ? s.addonPillActive : {}) }}
+                        data-testid="store-addon-qr-tab"
                         onClick={() => { setActiveTab('qr'); setAddonsOpen(true); }}
                     >
                         📱 QR Scanner
@@ -472,8 +475,8 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                         </div>
                         {sub && sub.payment_status === 'paid' && sub.is_trial === false ? (
                             <div style={s.ctaRow}>
-                                <button style={s.btnCtaBlue} onClick={() => setShowNotifModal(true)}>✉️ Connect Gmail</button>
-                                <button style={s.btnCtaGhost} onClick={() => { setShowNotifModal(true); setTimeout(openTemplates, 50); }}>📄 Email Template</button>
+                                <button style={s.btnCtaBlue} data-testid="store-connect-gmail" onClick={() => setShowNotifModal(true)}>✉️ Connect Gmail</button>
+                                <button style={s.btnCtaGhost} data-testid="store-email-templates" onClick={() => { setShowNotifModal(true); setTimeout(openTemplates, 50); }}>📄 Email Template</button>
                             </div>
                         ) : (
                             <div style={s.lockedNote}>🔒 Available for paid subscriptions only</div>
@@ -509,7 +512,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
                             qrActive ? (
                                 <div style={s.qrActivePill}>✅ QR Scanner Active</div>
                             ) : (
-                                <button style={s.btnQrPay} onClick={() => setShowQRModal(true)}>
+                                <button style={s.btnQrPay} data-testid="store-start-qr-session" onClick={() => setShowQRModal(true)}>
                                     📱 Activate QR Scanner
                                 </button>
                             )
@@ -524,7 +527,7 @@ const StoreCard = ({ store, subscriptions = {}, onStoreUpdate }) => {
 
             {/* ── Delete Store ── */}
             <div style={{ borderTop: '1px solid #f0f2f5', padding: '10px 16px' }}>
-                <button style={s.btnDelete} onClick={() => { setDeleteInput(''); setShowDeleteModal(true); }}>
+                <button style={s.btnDelete} data-testid="store-delete" onClick={() => { setDeleteInput(''); setShowDeleteModal(true); }}>
                     🗑 Delete Store
                 </button>
             </div>

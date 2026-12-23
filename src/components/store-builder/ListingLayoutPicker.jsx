@@ -92,6 +92,7 @@ const ListingLayoutPicker = ({ value, onChange, productCount = 0 }) => (
               aria-checked={selected}
               disabled={!ready}
               title={l.why}
+              data-testid={`layout-${l.id}`}
               onClick={() => ready && onChange(l.id)}
               className={`relative flex flex-col items-stretch justify-start text-left rounded-xl border-2 p-2 transition-all ${selected ? 'border-[#006d2f] bg-[#f0fdf4] ring-2 ring-[#006d2f]/20' : 'border-[#e0e3e6] bg-white'} ${ready ? 'hover:border-[#006d2f]' : 'opacity-60 cursor-not-allowed'}`}
             >

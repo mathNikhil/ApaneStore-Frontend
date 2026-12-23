@@ -83,6 +83,7 @@ const PublishDomainSelection = () => {
 
                 {/* Free Subdomain */}
                 <button
+                    data-testid="free-subdomain"
                     onClick={() => setDomainType('subdomain')}
                     className={`w-full text-left p-5 rounded-2xl border-2 mb-4 transition-all ${
                         domainType === 'subdomain' ? 'border-[#25D366] bg-[#25D366]/5' : 'border-[#e0e3e6] bg-white'
@@ -105,6 +106,7 @@ const PublishDomainSelection = () => {
 
                 {/* Custom Domain */}
                 <button
+                    data-testid="custom-domain"
                     onClick={() => setDomainType('custom')}
                     className={`w-full text-left p-5 rounded-2xl border-2 mb-4 transition-all ${
                         domainType === 'custom' ? 'border-[#25D366] bg-[#25D366]/5' : 'border-[#e0e3e6] bg-white'
