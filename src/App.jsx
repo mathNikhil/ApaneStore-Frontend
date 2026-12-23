@@ -47,6 +47,7 @@ const PublishCongratulations = lazyPage(() => import('./components/publish-flow/
 const PublishAlreadyLive = lazyPage(() => import('./components/publish-flow/PublishAlreadyLive'));
 const PublishQuickConfirm = lazyPage(() => import('./components/publish-flow/PublishQuickConfirm'));
 const QRPaymentReturn = lazyPage(() => import('./pages/QRPaymentReturn'));
+const TaggedLinkRedirect = lazyPage(() => import('./pages/TaggedLinkRedirect'));
 const AdminLogin = lazyPage(() => import('./pages/admin/AdminLogin'));
 const AdminDashboard = lazyPage(() => import('./pages/admin/AdminDashboard'));
 const AdminTenants = lazyPage(() => import('./pages/admin/AdminTenants'));
@@ -92,6 +93,7 @@ function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LoginPage />} />
+            <Route path="/r/:slug" element={<TaggedLinkRedirect />} />
             <Route path="/verify-otp" element={<VerifyOTPPage />} />
             <Route path="/onboarding" element={<OnboardingPage />} />
             
