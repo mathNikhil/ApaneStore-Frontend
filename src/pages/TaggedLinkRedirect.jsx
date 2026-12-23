@@ -13,7 +13,7 @@ const TaggedLinkRedirect = () => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/public/tagged-links/${encodeURIComponent(slug)}/resolve`);
+        const res = await fetch(`${API_BASE_URL}/api/public/platform-analytics/tagged-links/${encodeURIComponent(slug)}/resolve`);
         const json = await res.json().catch(() => null);
         if (cancelled) return;
         if (json?.success) {
