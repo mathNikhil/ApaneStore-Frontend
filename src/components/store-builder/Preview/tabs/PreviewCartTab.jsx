@@ -1674,7 +1674,7 @@ const ServiceSlotPicker = ({ item, booking, storeId, apiBase, primaryColor, font
           <div className="flex items-center gap-1.5 text-[10px] px-2 py-1.5 rounded-lg mb-2"
             style={{ backgroundColor: '#fffbeb', color: '#92400e', border: '1px solid #fde68a', fontFamily: fontBody }}>
             <span>⏱</span>
-            <span>Slots are held for <strong>25 minutes</strong>, and auto-refresh while you're still choosing. Complete your booking before the timer runs out.</span>
+            <span>Slots are held for <strong>10 minutes</strong>, and auto-refresh while you're still choosing. Complete your booking before the timer runs out.</span>
           </div>
           <div className="flex flex-wrap gap-1.5 mb-3">
             {selectedSlots.map((s, i) => {
