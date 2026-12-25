@@ -994,7 +994,7 @@ Continue?`;
       if (cat.id === categoryId) {
         const newProduct = {
           id: newId,
-          name: 'New Product',
+          name: effectiveStoreType === 'service' ? 'New Service' : 'New Product',
           description: '',
           images: [],
           bulkPricing: false,

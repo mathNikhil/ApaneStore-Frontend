@@ -192,7 +192,7 @@ const PreviewProductCard = ({
           {product.variations && product.variations.length > 0 && (
             <div className="mt-3">
               <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: fontBodyColor, fontFamily: bodyFont }}>
-                {product.variations[0]?.name || 'Options'}
+                {isService ? 'Service' : (product.variations[0]?.name || 'Options')}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {product.variations.map((v) => (
