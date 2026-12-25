@@ -13,6 +13,7 @@ import Input from '../Common/Input';
 import Toggle from '../Common/Toggle';
 import { ProductQualityHint } from './SeoQuality';
 import ProductDescriptionAI from './ProductDescriptionAI';
+import { wrapSelection, sanitizeRichText } from '../../utils/richText';
 import imageService from '../../services/imageService';
 import { RentalStoreSettings, RentalProductSection } from './RentalSections';
 import { can } from '../../utils/storeTypes';
@@ -604,7 +605,7 @@ const Step2_ProductConfig = () => {
           catName: String(row['category_name'] || '').trim(),
           prodName: String(row['product_name'] || '').trim(),
           varName: String(row['variation_name'] || 'Default').trim(),
-          size: String(row['size'] || '').trim(),
+          size: String(row['size'] || row['staff'] || '').trim(),
           unit: String(row['unit'] || '').trim(),
           price: String(row['price'] || '').trim(),
           gstRate: row['gst_rate'] !== undefined && row['gst_rate'] !== '' ? Number(row['gst_rate']) : null,
@@ -624,7 +625,7 @@ const Step2_ProductConfig = () => {
         const catIdx = headers.indexOf('category_name');
         const prodIdx = headers.indexOf('product_name');
         const varIdx = headers.indexOf('variation_name');
-        const sizeIdx = headers.indexOf('size');
+        const sizeIdx = headers.indexOf('size') !== -1 ? headers.indexOf('size') : headers.indexOf('staff');
         const unitIdx = headers.indexOf('unit');
         const priceIdx = headers.indexOf('price');
         const gstRateIdx = headers.indexOf('gst_rate');
@@ -835,7 +836,8 @@ Continue?`;
       // rent_instock is left empty on purpose: empty means "no change" when the file is uploaded again
       return [r.mode || 'buy', v(rt.hour), v(rt.day), v(rt.week), v(rt.month), v(r.deposit), v(r.bufferHours), v(r.minHours), v(prod.lowStockBuy), v(prod.lowStockRent), v(r.depositMode), v(r.depositPercent), v(r.depositMultiplier), v(r.depositCap), v(r.itemValue), ''];
     };
-    const rows = [['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock','size_id', ...rentHead]];
+    const sizeColHead = effectiveStoreType === 'service' ? 'staff' : 'size';
+    const rows = [['category_name','product_name','variation_name',sizeColHead,'unit','price','gst_rate','hsn_code','InStock','size_id', ...rentHead]];
     categories.forEach(cat => {
       (cat.products || []).filter(p => !p._archived).forEach(prod => {
         (prod.variations || []).forEach(vari => {
@@ -854,7 +856,7 @@ Continue?`;
     const XLSX = await import('xlsx');
     const ws = XLSX.utils.aoa_to_sheet(rows);
     // Force size_id column (J=index 9) as text to prevent Excel scientific notation
-    // Column order: category_name, product_name, variation_name, size, unit, price, gst_rate, hsn_code, InStock, size_id
+    // Column order: category_name, product_name, variation_name, size/staff, unit, price, gst_rate, hsn_code, InStock, size_id
     const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
     for (let r = 1; r <= range.e.r; r++) {
       const cellAddr = XLSX.utils.encode_cell({ r, c: 9 });
@@ -872,6 +874,16 @@ Continue?`;
       ['Hospital Beds','Hospital Bed','Electric','','','78000','12','9402','2','both','','1400','8000','25000','','4','24','3','2','2','percent','25','','','78000'],
       ['Mobility','Wheelchair','Foldable','','','','5','8713','','rent','50','300','1500','4500','2000','2','4','10','','3','fixed','','','',''],
       ['Mobility','Walking Stick','Steel','','','350','12','9021','40','buy','','','','','','','','','5','','','','','',''],
+    ] : effectiveStoreType === 'service' ? [
+      // Service stores don't sell sized variants — "staff" replaces "size" here because
+      // the only thing this column is ever used for on a service store is naming which
+      // staff member a price tier belongs to (leave it blank for a plain duration tier).
+      ['category_name','product_name','variation_name','staff','unit','price','gst_rate','hsn_code','InStock'],
+      ['Grooming','Haircut','Basic Package','','30 mins','300','18','9992',''],
+      ['Grooming','Haircut','Basic Package','Deepak','30 mins','400','18','9992',''],
+      ['Grooming','Haircut','Basic Package','Sujata','30 mins','400','18','9992',''],
+      ['Grooming','Full Grooming','Full Grooming','','60 mins','800','18','9992',''],
+      ['Spa','Massage','Relax Package','','45 mins','600','18','9992',''],
     ] : [
       ['category_name','product_name','variation_name','size','unit','price','gst_rate','hsn_code','InStock'],
       ['Shoes','Leather Shoes','Black','7','UK','654','5','6403','50'],
@@ -1436,7 +1448,7 @@ Continue?`;
                               </div>
                               <div className="p-4">
                                 <h4 className="font-semibold text-sm" style={{ color: previewColors.fontHeader }}>{product.name}</h4>
-                                <p className="text-xs mt-1 line-clamp-2" style={{ color: previewColors.fontBody }}>{product.description || 'No description'}</p>
+                                <p className="text-xs mt-1 line-clamp-2" style={{ color: previewColors.fontBody }} dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) || 'No description' }} />
                                 <div className="mt-2 flex items-center gap-2">
                                   <span className="text-lg font-bold" style={{ color: previewColors.primary }}>₹{parseFloat(price).toFixed(2)}</span>
                                   {discount > 0 && (
@@ -2560,12 +2572,44 @@ const link = `https://${currentSubdomain}.aapnaestore.com/product/${nameSlug ? n
                             <div className="flex-1 w-full min-w-0 space-y-2">
                               <div>
                                 <label className="font-label-md text-label-md text-[#3c4a3d] block uppercase tracking-wider text-xs">{effectiveStoreType === "service" ? "Service Description" : "Product Description"}</label>
-                                <textarea
-                                  value={product.description}
-                                  onChange={(e) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, description: e.target.value } : p) } : cat))}
-                                  className="w-full px-3 py-2 bg-[#f2f4f7] rounded-lg border border-[#bbcbb9] font-body-md text-body-md outline-none focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] min-h-[60px]"
-                                  placeholder={effectiveStoreType === "service" ? "Enter service description..." : "Enter product description..."}
-                                />
+                                {(() => {
+                                  const taId = `desc-ta-${product.id}`;
+                                  const updateDescription = (text) => setCategories(categories.map(cat => cat.id === category.id ? { ...cat, products: cat.products.map(p => p.id === product.id ? { ...p, description: text } : p) } : cat));
+                                  const applyTag = (openTag, closeTag) => {
+                                    const el = document.getElementById(taId);
+                                    if (!el) return;
+                                    const { newValue, newCursor } = wrapSelection(el, openTag, closeTag);
+                                    updateDescription(newValue);
+                                    // setCategories re-renders the textarea with the new value; restore
+                                    // focus/cursor on the next tick once that re-render has happened.
+                                    requestAnimationFrame(() => {
+                                      el.focus();
+                                      el.setSelectionRange(newCursor, newCursor);
+                                    });
+                                  };
+                                  return (
+                                    <>
+                                      <div className="flex items-center gap-1 mb-1">
+                                        <button type="button" title="Bold" onClick={() => applyTag('<b>', '</b>')}
+                                          className="w-7 h-7 flex items-center justify-center rounded border border-[#bbcbb9] bg-white text-sm font-bold text-[#3c4a3d] hover:bg-[#f2f4f7]">B</button>
+                                        <button type="button" title="Italic" onClick={() => applyTag('<i>', '</i>')}
+                                          className="w-7 h-7 flex items-center justify-center rounded border border-[#bbcbb9] bg-white text-sm italic text-[#3c4a3d] hover:bg-[#f2f4f7]">I</button>
+                                        <button type="button" title="Underline" onClick={() => applyTag('<u>', '</u>')}
+                                          className="w-7 h-7 flex items-center justify-center rounded border border-[#bbcbb9] bg-white text-sm underline text-[#3c4a3d] hover:bg-[#f2f4f7]">U</button>
+                                        <button type="button" title="Header" onClick={() => applyTag('<h3>', '</h3>')}
+                                          className="w-7 h-7 flex items-center justify-center rounded border border-[#bbcbb9] bg-white text-xs font-bold text-[#3c4a3d] hover:bg-[#f2f4f7]">H</button>
+                                        <span className="text-[10px] text-[#7a8a7a] ml-1">Select text, then click a style</span>
+                                      </div>
+                                      <textarea
+                                        id={taId}
+                                        value={product.description}
+                                        onChange={(e) => updateDescription(e.target.value)}
+                                        className="w-full px-3 py-2 bg-[#f2f4f7] rounded-lg border border-[#bbcbb9] font-body-md text-body-md outline-none focus:ring-2 focus:ring-[#25D366] focus:border-[#006d2f] min-h-[60px]"
+                                        placeholder={effectiveStoreType === "service" ? "Enter service description..." : "Enter product description..."}
+                                      />
+                                    </>
+                                  );
+                                })()}
                                  <ProductDescriptionAI
                                    product={product}
                                    categoryName={category.name}

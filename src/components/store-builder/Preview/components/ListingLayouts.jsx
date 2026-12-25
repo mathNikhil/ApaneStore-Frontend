@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { sanitizeRichText } from '../../../../utils/richText';
 
 // Product-list layouts chosen by the tenant in Step 2 ("Product List Layout").
 // They only change HOW the products are laid out. Category display, zoom, colours,
@@ -196,7 +197,7 @@ const ProductDetailModal = ({
             <div className="flex flex-col gap-3">
               <div>
                 <h3 className="font-semibold text-base" style={{ color: fontHead, fontFamily: headingFont }}>{product.name}</h3>
-                {product.description && <p className="text-xs mt-1 whitespace-pre-line" style={{ color: fontBody, fontFamily: bodyFont }}>{product.description}</p>}
+                {product.description && <p className="text-xs mt-1 whitespace-pre-line" style={{ color: fontBody, fontFamily: bodyFont }} dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />}
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-xl font-bold" style={{ color: primary }}>₹{price.toFixed(2)}</span>
@@ -449,7 +450,7 @@ const QuickOrderRow = ({
       <div className="min-w-0 flex flex-col gap-1 pr-2">
         {categoryName && <span className="text-[10px] uppercase tracking-wide" style={{ color: fontBody }}>{categoryName}</span>}
         <h4 className={`text-sm font-bold ${zoomEnabled ? 'cursor-pointer' : ''}`} onClick={() => { if (zoomEnabled) setLightbox(true); }} style={{ color: fontHead, fontFamily: headingFont }}>{product.name}</h4>
-        {product.description && <p className="text-xs leading-relaxed line-clamp-2" style={{ color: fontBody, fontFamily: bodyFont }}>{product.description}</p>}
+        {product.description && <p className="text-xs leading-relaxed line-clamp-2" style={{ color: fontBody, fontFamily: bodyFont }} dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />}
         {couponLine && <div className="text-[11px] font-semibold truncate" style={{ color: primary }}>🏷️ {couponLine}</div>}
       </div>
       <div className="flex justify-end">{selects}</div>
@@ -760,7 +761,7 @@ const BentoTile = ({
     <h4 className={`font-bold leading-tight ${cls} ${zoomEnabled ? 'cursor-pointer' : ''}`} onClick={() => { if (zoomEnabled) setLightbox(true); }} style={{ color: fontHead, fontFamily: headingFont }}>{product.name}</h4>
   );
   const desc = product.description && (
-    <p className="text-xs leading-snug line-clamp-2" style={{ color: fontBody, fontFamily: bodyFont }}>{product.description}</p>
+    <p className="text-xs leading-snug line-clamp-2" style={{ color: fontBody, fontFamily: bodyFont }} dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />
   );
   const coupon = couponLine && (
     <div className="text-[10px] font-semibold truncate" style={{ color: primary }}>🏷️ {couponLine}</div>

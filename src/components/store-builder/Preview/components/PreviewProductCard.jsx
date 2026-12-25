@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom';
 import { useDeviceFrame } from '../DeviceFrameContext';
 import RentDetails from './RentDetails';
 import { startStaggeredSlide } from './ListingLayouts';
+import { sanitizeRichText } from '../../../../utils/richText';
 
 const PreviewProductCard = ({
   product,
@@ -13,6 +14,7 @@ const PreviewProductCard = ({
   brandFonts = { heading: 'Inter', body: 'Inter' },
   addToCartLabel = 'Add to Cart',
   rentalOn = false,
+  isService = false,
 }) => {
   // Rental preview: display only. Real dates and booking happen on the live storefront.
   const rentalMode = ['buy', 'rent', 'both'].includes(product.rental?.mode) ? product.rental.mode : 'buy';
@@ -161,7 +163,7 @@ const PreviewProductCard = ({
         <div className="p-4">
           <h3 className="font-semibold text-base" style={{ color: fontColor, fontFamily: headingFont }}>{product.name}</h3>
           {product.description && (
-            <p className="text-xs mt-1" style={{ color: fontBodyColor, fontFamily: bodyFont }}>{product.description}</p>
+            <p className="text-xs mt-1" style={{ color: fontBodyColor, fontFamily: bodyFont }} dangerouslySetInnerHTML={{ __html: sanitizeRichText(product.description) }} />
           )}
 
           <>
@@ -230,7 +232,7 @@ const PreviewProductCard = ({
           {/* Size selector */}
           {selectedVariation?.sizes?.length > 0 && (
             <div className="mt-3">
-              <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: fontBodyColor, fontFamily: bodyFont }}>Size</p>
+              <p className="text-xs font-medium uppercase tracking-wider mb-1" style={{ color: fontBodyColor, fontFamily: bodyFont }}>{isService ? 'Staff' : 'Size'}</p>
               <div className="flex flex-wrap gap-1.5">
                 {selectedVariation.sizes.map((s) => (
                   <button

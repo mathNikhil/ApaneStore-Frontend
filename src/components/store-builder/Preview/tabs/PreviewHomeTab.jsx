@@ -272,6 +272,7 @@ const PreviewHomeTab = ({ data, onAddToCart, device = 'desktop' }) => {
                 autoSlide={settings?.autoSlideProductImages || false}
                 addToCartLabel={data?.addToCartLabel || 'Add to Cart'}
                 rentalOn={data?.storeType === 'rental' && !!data?.rental?.enabled}
+                isService={data?.storeType === 'service'}
               />
             ))}
           </div>
