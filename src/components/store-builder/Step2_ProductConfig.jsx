@@ -58,7 +58,7 @@ const ImageError = ({ error }) => {
 const Step2_ProductConfig = () => {
   const navigate = useNavigate();
   // ✅ FIX: Destructure `currentStoreId` instead of `storeId`!
-  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore, pendingDeletes, setPendingDeletes, rentalData, updateRentalData } = useStoreBuilder();
+  const { productData, setProductData, currentStoreId, currentSubdomain, storeStatus, tenantId, brandData, storeType, saveStore, pendingDeletes, setPendingDeletes, rentalData, updateRentalData, dataVersion } = useStoreBuilder();
   const effectiveStoreType = storeType || 'product';
 
   const [bookingSettings, setBookingSettings] = React.useState({
@@ -175,6 +175,15 @@ const Step2_ProductConfig = () => {
   // currentStoreId only changes once loadStore's response has landed, so syncing
   // on it here (instead of on productData) picks up the real data without looping
   // against the "Save to context" effect further below.
+  //
+  // currentStoreId alone misses a second case: loadStore() paints cached data
+  // immediately, then checks the server in the background and swaps in fresher
+  // data later (same storeId throughout — it never re-fires this effect).
+  // StoreBuilderContext bumps dataVersion exactly when that swap happens, so we
+  // watch it too. This is what made staff members (and any other field changed
+  // elsewhere since the last full page load) only show up after closing and
+  // reopening the builder — closing forced a fresh mount, which re-ran this
+  // effect against data that had, by then, already arrived.
   useEffect(() => {
     if (currentStoreId && productData.categories?.length > 0) {
       setCategories(productData.categories);
@@ -235,7 +244,7 @@ const Step2_ProductConfig = () => {
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentStoreId]);
+  }, [currentStoreId, dataVersion]);
 
   // UI State
   const [showAddCategory, setShowAddCategory] = useState(false);
